@@ -537,6 +537,8 @@ function liveUrl(l){
   if(BNP_FONDS[l.id]) return BNP_FONDS[l.id];
   if(l.source&&/^https:\/\//.test(l.source)) return l.source;
   const c=String(l.code||"").trim(); if(!c||c==="FCPE"||/\s/.test(c)) return null;
+  const ams=/\.AS$/i.test(c);  // 30/11/2026 : action d'Euronext Amsterdam (Havas, RELX) → préfixe Boursorama 1rA, sans le suffixe Yahoo « .AS »
+  if(ams&&typeOf(l)==="Actions") return `https://www.boursorama.com/cours/1rA${encodeURIComponent(c.replace(/\.AS$/i,""))}/`;
   return typeOf(l)==="Actions"?`https://www.boursorama.com/cours/1rP${encodeURIComponent(c)}/`:`https://www.boursorama.com/bourse/trackers/cours/1rT${encodeURIComponent(c)}/`;
 }
 function live(l){
