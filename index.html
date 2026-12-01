@@ -866,10 +866,11 @@ function render(){
   // signaux (dans le périmètre type + enveloppe)
   const isHg=l=>{const h=n(l.higgons?.seuil),c=n(l.cours);return h>0&&c!=null&&c<=h;};
   // ordre des boutons (01/12/2026, demande de Rulio12) : vendre, proche de la vente, acheter, proche de l'achat, 2e ordre, 3e ordre, seuils ; libellés courts (4 lignes au plus), détail au survol
-  const cnt={sell:0,soonsell:0,buy:0,soonbuy:0,buy2:0,buy3:0,drop:0,hg:0};
-  ev.filter(inScope).forEach(({l,e})=>{const ks=new Set(e.rules.map(r=>r.k).filter(Boolean));ks.forEach(k=>{if(k in cnt)cnt[k]++;});if(isDrop(l))cnt.drop++;if(isHg(l))cnt.hg++;});
-  const labels={sell:"À vendre",soonsell:"Proches de la vente",buy:"À acheter",soonbuy:"Proches de l'achat",buy2:"Achat 2e ordre",buy3:"Achat 3e ordre (essai)",drop:"Sous le seuil violet",hg:"Sous le seuil Higgons"};
-  const details={sell:"Objectif ou stop atteint",soonsell:`À moins de ${NEAR_PCT*100} % ou ${SOON_DAYS} jours de la vente`,buy:"Sous le seuil d'achat, filtre PER et creux du CAC",soonbuy:`À moins de ${String(NEAR_BUY*100).replace('.',',')} % ou ${SOON_DAYS} jours de l'achat`,buy2:"Sans creux : filtre PER, valeur agitée et −30 % du plus haut 12 mois, à défaut d'achat de 1er ordre",buy3:"Objectif des analystes ≥ +20 % (≥ 5 analystes) corroboré par nos notations, à défaut d'achat de 1er ordre",drop:"−10 % du PRU ; ETF : avec un creux ; action : hors forte baisse",hg:"Cours sous la valeur Higgons"};
+  const isLyB=l=>{const b=n(l.lynch?.bonMarche),c=n(l.cours);return b>0&&c!=null&&c<=b&&b<3*c;}; // sous le prix « bon marché » de Lynch (01/12/2026)
+  const cnt={sell:0,soonsell:0,buy:0,soonbuy:0,buy2:0,buy3:0,drop:0,hg:0,lyb:0};
+  ev.filter(inScope).forEach(({l,e})=>{const ks=new Set(e.rules.map(r=>r.k).filter(Boolean));ks.forEach(k=>{if(k in cnt)cnt[k]++;});if(isDrop(l))cnt.drop++;if(isHg(l))cnt.hg++;if(isLyB(l))cnt.lyb++;});
+  const labels={sell:"À vendre",soonsell:"Proches de la vente",buy:"À acheter",soonbuy:"Proches de l'achat",buy2:"Achat 2e ordre",buy3:"Achat 3e ordre (essai)",drop:"Sous le seuil violet",hg:"Sous le seuil Higgons",lyb:"Sous le bon marché Lynch"};
+  const details={sell:"Objectif ou stop atteint",soonsell:`À moins de ${NEAR_PCT*100} % ou ${SOON_DAYS} jours de la vente`,buy:"Sous le seuil d'achat, filtre PER et creux du CAC",soonbuy:`À moins de ${String(NEAR_BUY*100).replace('.',',')} % ou ${SOON_DAYS} jours de l'achat`,buy2:"Sans creux : filtre PER, valeur agitée et −30 % du plus haut 12 mois, à défaut d'achat de 1er ordre",buy3:"Objectif des analystes ≥ +20 % (≥ 5 analystes) corroboré par nos notations, à défaut d'achat de 1er ordre",drop:"−10 % du PRU ; ETF : avec un creux ; action : hors forte baisse",hg:"Cours sous la valeur Higgons",lyb:"Cours sous le prix « bon marché » de Lynch (juste prix ÷ 2)"};
   $("#signals").innerHTML=Object.keys(cnt).map(k=>`<button class="sig" type="button" data-k="${k}" title="${esc(details[k])}" aria-pressed="${filterSig===k}"><span class="n">${cnt[k]}</span><span class="t">${labels[k]}</span></button>`).join("");
   // types d'actifs + bouton tout réafficher
   $("#types").innerHTML=TYPES.filter(t=>lines.some(l=>typeOf(l)===t)).map(t=>`<button class="chip" type="button" data-type="${t}" aria-pressed="${filterType===t}">${t} <span class="num">${lines.filter(l=>typeOf(l)===t).length}</span></button>`).join("")+
@@ -953,7 +954,7 @@ function render(){
     $("#perm").innerHTML+=`<div class="fit1" title="${cb.ventes.map(v=>`${esc(v.nom)} ${fdate(v.date)} : ${f(v.gain)} à la vente, ${f(v.apres)} depuis`).join(" · ")} (${cb.ventes.length} vente${cb.ventes.length>1?"s":""} d'actions ; « ensuite » figé à 90 jours ; objectif = (1 + gain moyen) × (1 + gain ensuite) − 1)">Ventes : gain moyen <b class="${cb.gainMoyen>=0?"pos":"neg"}">${f(cb.gainMoyen)}</b> · ${f(cb.apresMoyen)} ensuite · objectif ≈ <b>${f(cb.objectif)}</b></div>`;}}
    fitLines();
   // lignes
-  let shown=ev.filter(inScope).filter(({l,e})=>!filterSig||(filterSig==="drop"?isDrop(l):filterSig==="hg"?isHg(l):e.rules.some(r=>r.k===filterSig)));
+  let shown=ev.filter(inScope).filter(({l,e})=>!filterSig||(filterSig==="drop"?isDrop(l):filterSig==="hg"?isHg(l):filterSig==="lyb"?isLyB(l):e.rules.some(r=>r.k===filterSig)));
   // tri dans un même statut : d'abord les non achetées, meilleure affaire en tête (cours le plus bas vs seuil d'achat) ;
   // puis les déjà achetées (PRU ou quantité), les plus proches de leur objectif de vente en tête
   const held=l=>n(l.pru)!=null||n(l.qte)>0;
