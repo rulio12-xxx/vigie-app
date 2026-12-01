@@ -120,7 +120,7 @@
     if (b) { b.disabled = true; b.textContent = "Relevé 0 %"; }
     // progression : étapes du robot terminées (API GitHub) et, entre deux relevés, temps écoulé / durée du dernier relevé (plafonné à 95 %)
     const DUREE = "vigie-duree-releve", t0 = Date.now();
-    let duree = 150000, pEtapes = 0, pct = 0;
+    let duree = 150000, pEtapes = 0, pct = 0, nbPartiel = 0;  // nbPartiel : cours déjà reçus pendant l'étape Yahoo (01/12/2026)
     try { duree = Math.max(60000, +localStorage.getItem(DUREE) || 150000); } catch (_) {}
     const hb = document.getElementById("btnReleverHaut");
     let barre = document.getElementById("progReleve");
@@ -150,6 +150,7 @@
           const cj = await r.json(); const L = cj.lignes || {}, d = data?.lignes || {};
           const cle = `${cj.releve}#${cj.partiel || 0}`;
           if (!cj.releve || cj.releve < releve0 || cle === vuCle) return;
+          nbPartiel = Math.max(nbPartiel, Object.keys(L).length);
           let k = 0; const majIds = []; let der = null;
           for (const [id, q] of Object.entries(L)) {
             const l = d[id]; if (!l || q.cours == null || l.code === "FCPE" || l.vl || l.env === "PEE" || l.suivi?.facteur || (q.devise && q.devise !== "EUR")) continue;
@@ -164,18 +165,22 @@
           }
         } catch (_) {}
       };
-      for (let i = 0; i < 134; i++) {          // jusqu'à 6 min 40, toutes les 3 s (16/11/2026, avant 5 s)
-        await new Promise(ok => setTimeout(ok, 3000));
+      for (let i = 0; i < 200; i++) {          // jusqu'à 6 min 40, toutes les 2 s (01/12/2026, avant 3 s)
+        await new Promise(ok => setTimeout(ok, 2000));
         await coursDirect();
-        if (i % 3) continue;
+        if (i % 2) continue;
         const q = await fetch(`${api}/runs?event=workflow_dispatch&per_page=1`, { headers: entetes(c), cache: "no-store" });
         const run = q.ok ? (await q.json()).workflow_runs?.[0] : null;
         if (run && Date.parse(run.created_at) >= depart) {
-          if (!nbMaj) etat(`relevé : ${run.status === "completed" ? "terminé" : "en cours"} (${i * 3 + 3} s)`);
+          if (!nbMaj) etat(`relevé : ${run.status === "completed" ? "terminé" : "en cours"} (${i * 2 + 2} s)`);
           try {
             const j = await fetch(run.jobs_url, { headers: entetes(c), cache: "no-store" });
             const st = j.ok ? ((await j.json()).jobs || []).flatMap(x => x.steps || []) : [];
-            if (st.length) pEtapes = Math.min(95, st.filter(x => x.status === "completed").length / st.length * 100);
+            // 01/12/2026 : l'étape « Relevé Yahoo » compte au prorata des cours déjà reçus (avant, la barre restait figée vers 44 % pendant tout le relevé)
+            const fini = st.filter(x => x.status === "completed").length, enCours = st.find(x => x.status === "in_progress");
+            const attendu = Math.max(1, Object.keys(data?.lignes || {}).length * 0.9);
+            const part = enCours && /Yahoo/.test(enCours.name) ? Math.min(0.95, nbPartiel / attendu) : 0;
+            if (st.length) pEtapes = Math.min(95, (fini + part) / st.length * 100);
           } catch (_) {}
           if (run.status === "completed") {
             if (run.conclusion !== "success") { fin(`relevé en échec (${run.conclusion})`); return; }
