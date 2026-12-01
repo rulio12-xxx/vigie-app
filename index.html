@@ -52,6 +52,7 @@ h1{font:800 24px/1 var(--f-display);font-stretch:78%;letter-spacing:.01em;margin
 .sig .t{font-size:11px;line-height:1.2;color:var(--muted)}
 .sig[data-k="buy"] .n{color:var(--buy)} .sig[data-k="sell"] .n{color:var(--sell)}
 .sig[data-k="buy2"] .n{color:var(--buy);opacity:.85} .sig[data-k="buy2"][aria-pressed="true"]{border-color:var(--buy);box-shadow:inset 0 0 0 1px var(--buy);background:var(--buy-soft)}
+.sig[data-k="buy3"] .n{color:var(--buy);opacity:.7} .sig[data-k="buy3"][aria-pressed="true"]{border-color:var(--buy);box-shadow:inset 0 0 0 1px var(--buy);background:var(--buy-soft)}
 .sig[data-k="buy"][aria-pressed="true"]{border-color:var(--buy);box-shadow:inset 0 0 0 1px var(--buy);background:var(--buy-soft)}
 .sig[data-k="sell"][aria-pressed="true"]{border-color:var(--sell);box-shadow:inset 0 0 0 1px var(--sell);background:var(--sell-soft)}
 .sig[data-k="drop"] .n{color:var(--drop)} .sig[data-k="soonbuy"] .n{color:var(--buy);opacity:.75} .sig[data-k="soonsell"] .n{color:var(--sell);opacity:.75} .sig[data-k="expired"] .n{color:var(--gone)}
@@ -402,6 +403,8 @@ function evaluate(l){
     if(dA&&n(l.pru)==null)r.txt+=dA;
     out.push(r);
   }
+  // achat de 3e ordre « analystes » (01/12/2026, EXPÉRIMENTAL, non backtesté) : à défaut d'achat de 1er ordre, objectif des analystes ≥ +20 %, ≥ 5 analystes, consensus achat, corroboré par nos notations
+  if(l.ordre3&&isAct(l)&&!(Q(l)>0)){const o=l.ordre3;out.push({cls:"p-buy",tag:"3e ordre (essai)",k:"buy3",rk:1,txt:`Analystes : objectif <b>${eur(+o.cible)}</b> (${pct(+o.potentiel)}), ${o.nb} analystes, ${o.reco==="strong_buy"?"achat fort":"achat"} · corroboré : ${esc(o.per||"")}${o.note!=null?`, note ${Math.round(o.note)}★`:""}${o.piotroski!=null?`, Piotroski ${o.piotroski}/9`:""}, BPA attendus ${o.revision>=0?"en hausse":"stables"} (${pct(+o.revision).replace("-","−")} en 90 j) · à défaut d'achat de 1er ordre : 3 % du PEA, 4 lignes au plus, vente à +20 % · <i>règle expérimentale du 01/12/2026, non testée sur l'historique</i>`});}
   if(n(v.objectif)!=null||n(v.stop)!=null){
     const o=n(v.objectifDerive)??n(v.objectif), s=n(v.stop), dl=left(v.avant);
     let r;
@@ -862,9 +865,9 @@ function render(){
   const inScope=({l,e})=>(!filterMine||(filterMine==="oui")===mine({l,e}))&&(!filterSv||isSv(l))&&(!filterType||typeOf(l)===filterType)&&(!filterEnv||l.env===filterEnv)&&divOk(l)&&(!filterBx||bxN(l)>0)&&(!filterStar||starN(l)===filterStar)&&(!filterIa||isIa(l))&&(!filterLy||(filterLy==="peg"?l.lynch?.etoilePeg:l.lynch?.etoileDividende))&&(!filterOr||isOr(l))&&(!filterPe||isPe(l))&&(!filterIm||isIm(l));
   // signaux (dans le périmètre type + enveloppe)
   const isHg=l=>{const h=n(l.higgons?.seuil),c=n(l.cours);return h>0&&c!=null&&c<=h;};
-  const cnt={sell:0,buy:0,buy2:0,soonsell:0,soonbuy:0,drop:0,hg:0};
+  const cnt={sell:0,buy:0,buy2:0,buy3:0,soonsell:0,soonbuy:0,drop:0,hg:0};
   ev.filter(inScope).forEach(({l,e})=>{const ks=new Set(e.rules.map(r=>r.k).filter(Boolean));ks.forEach(k=>{if(k in cnt)cnt[k]++;});if(isDrop(l))cnt.drop++;if(isHg(l))cnt.hg++;});
-  const labels={buy:"À acheter",buy2:"Achat 2e ordre (sans creux : filtre PER, valeur agitée et −30 % du plus haut 12 mois, à défaut d'achat de 1er ordre)",sell:"À vendre (objectif ou stop)",drop:"Sous le seuil violet (−10 % du PRU ; ETF : avec un creux ; action : hors forte baisse)",soonbuy:`Proches de l'achat (< ${String(NEAR_BUY*100).replace('.',',')} % ou ${SOON_DAYS} j)`,soonsell:`Proches de la vente (< ${NEAR_PCT*100} % ou ${SOON_DAYS} j)`,hg:"Sous le seuil Higgons"};
+  const labels={buy:"À acheter",buy2:"Achat 2e ordre (sans creux : filtre PER, valeur agitée et −30 % du plus haut 12 mois, à défaut d'achat de 1er ordre)",buy3:"3e ordre (essai) : objectif des analystes ≥ +20 % corroboré par nos notations",sell:"À vendre (objectif ou stop)",drop:"Sous le seuil violet (−10 % du PRU ; ETF : avec un creux ; action : hors forte baisse)",soonbuy:`Proches de l'achat (< ${String(NEAR_BUY*100).replace('.',',')} % ou ${SOON_DAYS} j)`,soonsell:`Proches de la vente (< ${NEAR_PCT*100} % ou ${SOON_DAYS} j)`,hg:"Sous le seuil Higgons"};
   $("#signals").innerHTML=Object.keys(cnt).map(k=>`<button class="sig" type="button" data-k="${k}" aria-pressed="${filterSig===k}"><span class="n">${cnt[k]}</span><span class="t">${labels[k]}</span></button>`).join("");
   // types d'actifs + bouton tout réafficher
   $("#types").innerHTML=TYPES.filter(t=>lines.some(l=>typeOf(l)===t)).map(t=>`<button class="chip" type="button" data-type="${t}" aria-pressed="${filterType===t}">${t} <span class="num">${lines.filter(l=>typeOf(l)===t).length}</span></button>`).join("")+
@@ -957,7 +960,7 @@ function render(){
     const p=n(l.achat?.prixDerive)??n(l.achat?.prix);return p==null?Infinity:(c-p)/p;};
   const cmp=(x,y)=>x===y?0:x<y?-1:1;
   // ordre d'affichage : à vendre · à acheter · bientôt à vendre · bientôt à acheter · délai dépassé · en veille · à configurer
-  const grp=e=>{const ks=e.rules.map(r=>r.k);return ks.includes("sell")?0:ks.includes("buy")?1:ks.includes("buy2")?1.5:ks.includes("soonsell")?2:ks.includes("soonbuy")?3:ks.includes("expired")?4:e.rank===5?6:5;};
+  const grp=e=>{const ks=e.rules.map(r=>r.k);return ks.includes("sell")?0:ks.includes("buy")?1:ks.includes("buy2")?1.5:ks.includes("buy3")?1.7:ks.includes("soonsell")?2:ks.includes("soonbuy")?3:ks.includes("expired")?4:e.rank===5?6:5;};
   if(filterBx&&!filterDiv) shown.sort((A,B)=>bxN(B.l)-bxN(A.l)||String(A.l.nom).localeCompare(B.l.nom,"fr")); // filtre baisses : niveau le plus élevé en tête
   if(filterDiv) shown.sort((A,B)=>(divYield(B.l)??0)-(divYield(A.l)??0)); // filtre dividendes : meilleur rendement en tête
   const gain=l=>{const c=n(l.cours),p=n(l.pru);return Q(l)>0&&p&&c!=null&&c>p?c/p-1:null;}; // lignes détenues en plus-value : en tête, meilleur gain d'abord
