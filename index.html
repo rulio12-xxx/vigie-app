@@ -848,6 +848,9 @@ function render(){
    if(el&&tot>0){const g={};pea.forEach(l=>{const t=themeOf(l);if(t)g[t]=(g[t]||0)+Q(l)*l.cours;});
      el.innerHTML="<b>Garde-fou de concentration</b> (25/11/2026) : chaque thème ≤ 25 % du PEA. Aujourd'hui : "+["Bâtiment","Pétrole","Technologie"].map(t=>{const v=(g[t]||0)/tot;return `${t} <b style="color:${v>0.25?"var(--sell)":v>0.19?"var(--warn,#c80)":"inherit"}">${(v*100).toFixed(1).replace(".",",")} %</b>`;}).join(" · ");}}
   $("#today").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  // version de l'appli après la date (01/12/2026, demande de Rulio12) : lue dans le cache du service worker (sw.js, « vigie-app-vNNN »)
+  if(window.caches&&!window.__vigieV)window.__vigieV=caches.keys().then(ks=>{const v=ks.map(k=>+(k.match(/^vigie-app-v(\d+)$/)||[])[1]).filter(x=>x>0);return v.length?"v"+Math.max(...v):"";}).catch(()=>"");
+  if(window.__vigieV)window.__vigieV.then(v=>{const t=$("#today");if(v&&t&&!t.textContent.includes(" · v"))t.textContent+=" · "+v;});
   const ev=lines.map(l=>({l,e:evaluate(l)}));
   // au moins une ligne « proche » (07/11/2026) : si aucune n'est sous le seuil de 3 %, la plus proche de son prix d'achat (non détenue)
   // et la plus proche de son objectif de vente (détenue) sont signalées « La plus proche »
