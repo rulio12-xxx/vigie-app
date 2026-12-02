@@ -50,12 +50,14 @@ h1{font:800 24px/1 var(--f-display);font-stretch:78%;letter-spacing:.01em;margin
 .sig{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;text-align:left;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;gap:2px}
 .sig .n{font:600 20px/1 var(--f-num)}
 .sig .t{font-size:11px;line-height:1.2;color:var(--muted)}
-.sig[data-k="buy"] .n{color:var(--buy)} .sig[data-k="sell"] .n{color:var(--sell)}
-.sig[data-k="buy2"] .n{color:var(--buy);opacity:.85} .sig[data-k="buy2"][aria-pressed="true"]{border-color:var(--buy);box-shadow:inset 0 0 0 1px var(--buy);background:var(--buy-soft)}
-.sig[data-k="buy3"] .n{color:var(--buy);opacity:.7} .sig[data-k="buy3"][aria-pressed="true"]{border-color:var(--buy);box-shadow:inset 0 0 0 1px var(--buy);background:var(--buy-soft)}
-.sig[data-k="buy"][aria-pressed="true"]{border-color:var(--buy);box-shadow:inset 0 0 0 1px var(--buy);background:var(--buy-soft)}
+.sig[data-k="sell"] .n{color:var(--sell)}
+/* 02/12/2026 (demande de Rulio12) : boutons d'achat en rouge dégradé, du plus fort au plus clair : À acheter → Proches de l'achat → 2e ordre → 3e ordre */
+.sig[data-k="buy"]{--rg:100%;--rf:24%} .sig[data-k="soonbuy"]{--rg:78%;--rf:16%} .sig[data-k="buy2"]{--rg:58%;--rf:10%} .sig[data-k="buy3"]{--rg:40%;--rf:5%}
+.sig:is([data-k="buy"],[data-k="soonbuy"],[data-k="buy2"],[data-k="buy3"]){--rc:color-mix(in srgb,var(--buy) var(--rg),var(--surface));background:color-mix(in srgb,var(--buy) var(--rf),var(--surface));border-color:var(--rc);border-left:5px solid var(--rc)}
+.sig:is([data-k="buy"],[data-k="soonbuy"],[data-k="buy2"],[data-k="buy3"]) .n{color:var(--rc);opacity:1}
+.sig:is([data-k="buy"],[data-k="soonbuy"],[data-k="buy2"],[data-k="buy3"])[aria-pressed="true"]{border-color:var(--buy);box-shadow:inset 0 0 0 2px var(--buy)}
 .sig[data-k="sell"][aria-pressed="true"]{border-color:var(--sell);box-shadow:inset 0 0 0 1px var(--sell);background:var(--sell-soft)}
-.sig[data-k="drop"] .n{color:var(--drop)} .sig[data-k="soonbuy"] .n{color:var(--buy);opacity:.75} .sig[data-k="soonsell"] .n{color:var(--sell);opacity:.75} .sig[data-k="expired"] .n{color:var(--gone)}
+.sig[data-k="drop"] .n{color:var(--drop)} .sig[data-k="soonsell"] .n{color:var(--sell);opacity:.75} .sig[data-k="expired"] .n{color:var(--gone)}
 .sig[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 @media (max-width:560px){.signals{grid-template-columns:repeat(3,1fr)}}
 /* enveloppes */
