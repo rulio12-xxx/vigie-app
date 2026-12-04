@@ -1,0 +1,33 @@
+name: Garde-fou des fonctions
+# 04/12/2026 : la courbe CAC 40 (et d'autres fonctions) a été effacée deux fois (25/11 et 28/11)
+# par un envoi fait à partir d'une vieille copie d'index.html. Ce contrôle vérifie, à chaque envoi
+# sur main, que tous les textes de sentinelles.txt sont encore dans index.html ; sinon il annule
+# (git revert) les commits de cet envoi, ce qui remet l'appli en ligne dans son état précédent.
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  garde:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Contrôle
+        id: c
+        run: |
+          manque=0
+          while IFS= read -r k; do
+            case "$k" in ''|'#'*) continue;; esac
+            grep -qF -- "$k" index.html || { echo "::error::Fonction disparue : $k"; manque=1; }
+          done < sentinelles.txt
+          echo "manque=$manque" >> "$GITHUB_OUTPUT"
+      - name: Annulation de l'envoi fautif
+        if: steps.c.outputs.manque == '1' && github.event.before != '0000000000000000000000000000000000000000'
+        run: |
+          git config user.name "vigie-bot"; git config user.email "vigie-bot@users.noreply.github.com"
+          git revert --no-edit "${{ github.event.before }}..${{ github.sha }}"
+          git push origin HEAD:main
+          exit 1

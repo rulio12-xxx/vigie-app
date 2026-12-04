@@ -1,0 +1,18 @@
+# Garde-fou (04/12/2026) : chaque ligne est un texte qui DOIT se trouver dans index.html.
+# Si un envoi les fait disparaître (copie périmée d'index.html), le contrôle automatique annule cet envoi.
+# Pour retirer volontairement une fonction, enlever sa ligne ici dans le même envoi.
+CAC 40 en filigrane
+Écart PEA − CAC 40
+S&amp;P 500 en euros
+Préparer les ordres
+Frais bancaires
+Record à la baisse
+l.masque
+Chance de vente
+Achat 2e ordre
+analystes
+Sous le bon marché Lynch
+Surveillance des creux
+Immobilier
+concentration
+vigie-app-v
