@@ -12,3 +12,7 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - **Toujours partir de `index.html` de `main` (ou `app/index.html` de `vigie-patrimoine` à jour)**, jamais d'une copie locale ou d'un fichier du projet.
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
+
+## Ligne moyenne (04/12/2026)
+
+L'en-tête affiche « Ligne moyenne PEA » : valeur moyenne des lignes du PEA et du PEA-PME seulement (avant le 04/12, le PER et le CTO étaient comptés et gonflaient le chiffre : 503 € au lieu de 174 €). L'info-bulle donne le repère 6 % du PEA et les lignes sous 200 €.
