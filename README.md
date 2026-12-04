@@ -4,3 +4,11 @@ Code de l'appli (GitHub Pages). **Aucune donnée ici** : le portefeuille est dan
 
 - Source : `vigie-patrimoine/app/` (reconstruite avec `app/build.py`).
 - Hors ligne : `sw.js` garde l'appli en cache ; la dernière copie des données reste consultable.
+
+## Garde-fou (depuis le 04/12/2026)
+
+Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`index.html` a effacé des fonctions (courbe CAC 40, « Préparer les ordres », frais…).
+
+- **Toujours partir de `index.html` de `main` (ou `app/index.html` de `vigie-patrimoine` à jour)**, jamais d'une copie locale ou d'un fichier du projet.
+- `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
+- Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
