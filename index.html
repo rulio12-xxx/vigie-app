@@ -557,7 +557,10 @@ function perL(l){ // PER bien visible sur chaque ligne (22/11/2026) : cours du j
   const m=k.replace(/PER\s+(?:20\d\d)e?\s*/,"PER ").match(/PER\D{0,12}?(\d{1,3}(?:,\d+)?)(?![\d,e])/);
   return m?{v:parseFloat(m[1].replace(",",".")),src:esc(k)}:/négatif|non significatif|non calculable/.test(k)?{v:null,src:esc(k)}:null;
 }
-function perCls(l){const p=perL(l);return !p?null:p.v==null?"na":p.v<=10?"ok":p.v<=12?"moy":"hi";}
+/* couleur du PER (06/12/2026, Rulio12 : « Met la en verte si elle ne dépasse pas les 12,9 ») : vert ≤ 12,9 (seuil de la 1re étoile Higgons), rouge au-dessus ; comparé au chiffre affiché, arrondi au dixième */
+const PER_VERT=12.9;
+function perOk(v){return Math.round(v*10)/10<=PER_VERT;}
+function perCls(l){const p=perL(l);return !p?null:p.v==null?"na":perOk(p.v)?"ok":"hi";}
 /* vignette d'assurance vie à arbitrer (06/12/2026, demande de Rulio12 : « un statut à vendre avec le support proposé dans la vignette, comme le PER ») :
    « À vendre » quand le gain visé est atteint, « Arbitrage +X % » en attente ; dessous, le support d'accueil le moins cher proposé par le robot. */
 function arbBadge(l){const a=l.arbitrage;if(!a||!(Q(l)>0)||n(a.cible)==null)return "";
@@ -569,13 +572,13 @@ function arbBadge(l){const a=l.arbitrage;if(!a||!(Q(l)>0)||n(a.cible)==null)retu
 function perBadge(l){
   const p=perL(l); if(!p) return "";
   if(p.v==null) return `<div><span class="perb na" title="PER non significatif (${p.src})">PER n.s.</span></div>`;
-  const cls=p.v<=10?"ok":p.v<=12?"moy":"hi";
-  return `<div><span class="perb ${cls}" title="PER ${p.v.toFixed(1).replace(".",",")} : ${p.src}. Vert ≤ 10, noir 10-12, rouge > 12 (critère Higgons)">PER ${p.v.toFixed(1).replace(".",",")}</span></div>`;
+  const cls=perOk(p.v)?"ok":"hi";
+  return `<div><span class="perb ${cls}" title="PER ${p.v.toFixed(1).replace(".",",")} : ${p.src}. Vert ≤ 12,9 (1re étoile Higgons), rouge au-dessus">PER ${p.v.toFixed(1).replace(".",",")}</span></div>`;
 }
 function crit(l){
   const c=l.higgons?.criteres; if(!Array.isArray(c)||!c.length) return "";
-  // PER au-dessus de 12 (critère Higgons) : seul le chiffre passe en rouge
-  const perHi=k=>{const t=esc(k);return /PER|PE /.test(k)?t.replace(/(^|[^\d,])(\d{1,3}(?:,\d+)?)(?![\d,e])/g,(m,a,v)=>parseFloat(v.replace(",","."))>12?`${a}<span class="perhi">${v}</span>`:m):t;};
+  // PER au-dessus de 12,9 (1re étoile Higgons, 06/12/2026) : seul le chiffre passe en rouge
+  const perHi=k=>{const t=esc(k);return /PER|PE /.test(k)?t.replace(/(^|[^\d,])(\d{1,3}(?:,\d+)?)(?![\d,e])/g,(m,a,v)=>!perOk(parseFloat(v.replace(",",".")))?`${a}<span class="perhi">${v}</span>`:m):t;};
   return `<div class="hq">${c.map(x=>`<span class="${x.ok?"y":"x"}">${x.ok?"✓":"✗"} ${perHi(x.k)}</span>`).join(" · ")}${l.higgons.commentaire?` — <i>${esc(l.higgons.commentaire)}</i>`:""}${l.higgons.date?` <span class="x">(${fdate(l.higgons.date)})</span>`:""}</div>`;
 }
 /* ---- médaille dividende : rendement = dividende annuel par action ÷ cours ---- */
@@ -1085,7 +1088,7 @@ function render(){
     [5,4,3].map(k=>`<button class="chip" type="button" data-star="${k}" aria-pressed="${filterStar===k}" title="Note Higgons ${k}/5"><span style="color:#b8860b">${"★".repeat(k)}</span> <span class="num">${base.filter(l=>starN(l)===k).length}</span></button>`).join("")+
     `<button class="chip" type="button" data-ly="peg" aria-pressed="${filterLy==="peg"}" title="Étoile bleue de Lynch : PEG < 1"><span style="color:var(--lyn)">★</span> Lynch PEG <span class="num">${base.filter(l=>l.lynch?.etoilePeg).length}</span></button>`+
     `<button class="chip" type="button" data-ly="div" aria-pressed="${filterLy==="div"}" title="Étoile violette de Lynch : (croissance + rendement) ÷ PER ≥ 2"><span class="lyn-t div">★</span> Lynch div. <span class="num">${base.filter(l=>l.lynch?.etoileDividende).length}</span></button>`+
-    [["ok","≤ 10","PER de 10 ou moins (pastille verte)"],["moy","10-12","PER entre 10 et 12 (pastille noire)"],["hi","> 12","PER au-dessus de 12 (pastille rouge)"],["na","n.s.","PER non significatif : bénéfice négatif"]].map(([k,t,ti])=>`<button class="chip" type="button" data-per="${k}" aria-pressed="${filterPer===k}" title="${ti}"><span class="perb ${k}" style="margin:0;font-size:11px;padding:0 5px">PER ${t}</span> <span class="num">${base.filter(l=>perCls(l)===k).length}</span></button>`).join("")+
+    [["ok","≤ 12,9","PER de 12,9 ou moins (pastille verte)"],["hi","> 12,9","PER au-dessus de 12,9 (pastille rouge)"],["na","n.s.","PER non significatif : bénéfice négatif"]].map(([k,t,ti])=>`<button class="chip" type="button" data-per="${k}" aria-pressed="${filterPer===k}" title="${ti}"><span class="perb ${k}" style="margin:0;font-size:11px;padding:0 5px">PER ${t}</span> <span class="num">${base.filter(l=>perCls(l)===k).length}</span></button>`).join("")+
     `<button class="chip" type="button" id="for" aria-pressed="${filterOr}" title="Lignes sensibles à l'or (régression 12 mois)"><svg viewBox="0 0 20 12" width="16" height="10" aria-hidden="true" style="vertical-align:-1px;margin-right:3px"><path d="M4 1h12l3 10H1z" fill="#d4a017" stroke="#9a7209" stroke-width="1"/><path d="M5.2 2.5h9.6" stroke="#f6dc7a" stroke-width="1.2"/></svg> Lié or <span class="num">${base.filter(isOr).length}</span></button>`+
     `<button class="chip" type="button" id="fpe" aria-pressed="${filterPe}" title="Lignes sensibles au pétrole (régression 12 mois) et pétrolières">🛢 Pétrole <span class="num">${base.filter(isPe).length}</span></button>`+
     `<button class="chip" type="button" id="fim" aria-pressed="${filterIm}" title="Valeurs liées au cycle immobilier : foncières, promoteurs, constructeurs de maisons, matériaux de construction (BTP et concessions exclus)">🏠 Immobilier <span class="num">${base.filter(isIm).length}</span></button>`+
