@@ -112,6 +112,7 @@ h1{font:800 24px/1 var(--f-display);font-stretch:78%;letter-spacing:.01em;margin
 .conc.c-moyen{color:var(--warn);background:var(--warn-soft)}
 .hq{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35}
 .hq .perhi{color:var(--down);font-weight:700}
+.perb.arb{color:var(--sell)}.perb.arbw{color:var(--muted);font-weight:600}.arbv{font-size:11px;color:var(--muted);margin-top:2px;max-width:130px;margin-left:auto;line-height:1.25;overflow-wrap:anywhere}
 .perb{display:inline-block;margin-top:3px;font-size:13px;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid currentColor;white-space:nowrap}.perb.ok{color:var(--up)}.perb.moy{color:var(--ink)}.perb.hi{color:var(--down)}.perb.na{color:var(--muted);font-weight:600}
 .hqw{grid-column:1/-1;min-width:0;font-size:11px;line-height:.9;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;line-clamp:8;overflow:hidden}
 .hqw .hq{display:inline;margin:0}.hqw .hq+.hq::before{content:" · "}
@@ -479,8 +480,8 @@ function evaluate(l){
   }
   // arbitrage des supports d'assurance vie mal notés (06/12/2026, Rulio12) : calcul du robot (champ « arbitrage ») ; ≤ 2★ → gain visé = multiple de 5 % au-dessus, au moins +5 %
   const ab=l.arbitrage; if(Q(l)>0&&ab&&n(ab.cible)!=null){const g=pr?c/pr-1:n(ab.gain),ok=g!=null&&g>=n(ab.cible)-1e-9;
-    const vs=(ab.vers||[]).map(x=>`${esc(x.nom)} ${"★".repeat(Math.round(n(x.note)||0))}${n(x.ecart)!=null?` (${pct(+x.ecart).replace("-","−")} vs indice${n(x.bonnesAnnees)!=null?`, ${x.bonnesAnnees} bonnes années sur ${x.anneesConnues||5}`:""})`:""}`).join(" · ")||(l.contrat==="Fortuneo Vie"?"aucun support mieux noté pour l'instant":"un support mieux noté de ce contrat");
-    const t=`Noté ${ab.note}★ : gain ${g!=null?pct(g).replace("-","−"):"?"} sur le PRU, cible <b>+${Math.round(n(ab.cible)*100)} %</b> (VL ${eur(+ab.prixCible)}) · vers ${vs} · arbitrage chez l'assureur, pas d'ordre automatique`;
+    const vs=(ab.vers||[]).map(x=>`${esc(x.nom)} ${"★".repeat(Math.round(n(x.note)||0))}${n(x.ecart)!=null?` (${pct(+x.ecart).replace("-","−")} vs indice${n(x.bonnesAnnees)!=null?`, ${x.bonnesAnnees} bonnes années sur ${x.anneesConnues||5}`:""}${n(x.frais)!=null?`, frais ${(x.frais*100).toLocaleString("fr-FR",{maximumFractionDigits:2})} %`:""})`:""}`).join(" · ")||(l.contrat==="Fortuneo Vie"?"aucun support mieux noté pour l'instant":"un support mieux noté de ce contrat");
+    const t=`Noté ${ab.note}★${n(ab.fraisActuel)!=null?` (frais ${(ab.fraisActuel*100).toLocaleString("fr-FR",{maximumFractionDigits:2})} %)`:""} : gain ${g!=null?pct(g).replace("-","−"):"?"} sur le PRU, cible <b>+${Math.round(n(ab.cible)*100)} %</b> (VL ${eur(+ab.prixCible)}) · vers ${vs} · arbitrage chez l'assureur, pas d'ordre automatique`;
     out.push(ok?{cls:"p-sell",tag:"Arbitrer",k:"sell",rk:0,txt:t}:{cls:"p-ok",tag:"Arbitrage visé",k:null,rk:3,txt:t});}
   rank=Math.min(...out.map(r=>r.rk));
   return {rank,rules:out};
@@ -552,6 +553,14 @@ function perL(l){ // PER bien visible sur chaque ligne (22/11/2026) : cours du j
   return m?{v:parseFloat(m[1].replace(",",".")),src:esc(k)}:/négatif|non significatif|non calculable/.test(k)?{v:null,src:esc(k)}:null;
 }
 function perCls(l){const p=perL(l);return !p?null:p.v==null?"na":p.v<=10?"ok":p.v<=12?"moy":"hi";}
+/* vignette d'assurance vie à arbitrer (06/12/2026, demande de Rulio12 : « un statut à vendre avec le support proposé dans la vignette, comme le PER ») :
+   « À vendre » quand le gain visé est atteint, « Arbitrage +X % » en attente ; dessous, le support d'accueil le moins cher proposé par le robot. */
+function arbBadge(l){const a=l.arbitrage;if(!a||!(Q(l)>0)||n(a.cible)==null)return "";
+  const c=n(l.cours),pr=n(l.pru),g=c!=null&&pr?c/pr-1:n(a.gain),ok=g!=null&&g>=n(a.cible)-1e-9,v=(a.vers||[])[0];
+  const court=x=>String(x||"").replace(/^Amundi (PEA )?/,"").replace(/ \(ETF\)$/,"").replace(/^MSCI /,"");
+  const fr=x=>n(x)!=null?` · frais ${(x*100).toLocaleString("fr-FR",{maximumFractionDigits:2})} %`:"";
+  const t=`Noté ${a.note}★ · gain visé +${Math.round(n(a.cible)*100)} % sur le PRU${v?` · support proposé : ${v.nom} (${Math.round(n(v.note)||0)}★, ${v.bonnesAnnees} bonnes années sur ${v.anneesConnues||5}${fr(v.frais)})`:""}`;
+  return `<div><span class="perb ${ok?"arb":"arbw"}" title="${esc(t)}">${ok?"À vendre":`Arbitrage +${Math.round(n(a.cible)*100)} %`}</span>${v?`<div class="arbv">→ ${esc(court(v.nom))}${n(v.frais)!=null?` (${(v.frais*100).toLocaleString("fr-FR",{maximumFractionDigits:2})} %)`:""}</div>`:l.contrat&&l.contrat!=="Fortuneo Vie"?`<div class="arbv">→ autre contrat</div>`:""}</div>`;}
 function perBadge(l){
   const p=perL(l); if(!p) return "";
   if(p.v==null) return `<div><span class="perb na" title="PER non significatif (${p.src})">PER n.s.</span></div>`;
@@ -1183,7 +1192,7 @@ function rowHtml(l,e,c,stale,pl,drop,fall){
     return `<button class="row" type="button" data-id="${esc(l.id)}" style="--stripe:${drop?"var(--drop)":fall?"var(--muted)":e.rank===0?(e.rules.some(r=>r.k==="sell")?"var(--sell)":"var(--buy)"):e.rank===2&&e.rules.some(r=>r.k==="soonsell")?"var(--near-sell)":e.rank===2&&e.rules.some(r=>r.k==="soonbuy")?"var(--near-buy)":stripe[e.rank]}"${drop?' title="Cours sous le seuil violet"':fall?' title="Sous PRU − 10 %, mais longue baisse en cours (sous la moyenne 200 séances) : pas encore de renfort"':""}>
       <div style="min-width:0"><div class="name"><span class="nmw">${esc(l.nom)}&nbsp;<span class="env">${esc(l.env)}</span></span>${l.peaPme?.eligible&&l.env!=="PEA-PME"?`<span class="env" title="Éligible au PEA-PME (${esc(l.peaPme.liste||"")})">PME</span>`:""}${stars(l)}${lynchStars(l)}${l.code&&String(l.code).length<=8?`<span class="mnemo" title="Mnémonique">${esc(l.code)}</span>`:""}</div></div>
       <div class="price"><div class="c num">${eur(c)}${live(l)}</div>
-        <div class="d ${stale?"stale":""}">${pl!=null?`<span class="pl ${pl>=0?"pos":"neg"}" title="${l.env==="PEE"?`Sur 12 mois glissants (cours du ${fdate(l.an.date)} : ${eur(l.an.cours)})`:"Depuis le PRU"}">${pct(pl)}${l.env==="PEE"?" 12 m":""}</span> · `:""}${l.coursDate?(stale?"cours du ":"")+fdate(l.coursDate)+(typeOf(l)==="Fonds"||l.coursHeure==="VL"?" VL":l.coursHeure?" "+esc(l.coursHeure):"") /* fonds : valeur liquidative du jour, sans heure (09/11/2026) */:""}${ageH(l)>OLD_HOURS?' <span class="old" title="Cours de plus de 24 h">différé</span>':""}</div>${vlInfo(l)}${perBadge(l)}</div>
+        <div class="d ${stale?"stale":""}">${pl!=null?`<span class="pl ${pl>=0?"pos":"neg"}" title="${l.env==="PEE"?`Sur 12 mois glissants (cours du ${fdate(l.an.date)} : ${eur(l.an.cours)})`:"Depuis le PRU"}">${pct(pl)}${l.env==="PEE"?" 12 m":""}</span> · `:""}${l.coursDate?(stale?"cours du ":"")+fdate(l.coursDate)+(typeOf(l)==="Fonds"||l.coursHeure==="VL"?" VL":l.coursHeure?" "+esc(l.coursHeure):"") /* fonds : valeur liquidative du jour, sans heure (09/11/2026) */:""}${ageH(l)>OLD_HOURS?' <span class="old" title="Cours de plus de 24 h">différé</span>':""}</div>${vlInfo(l)}${perBadge(l)}${arbBadge(l)}</div>
       ${(()=>{const t=qnt(l)+sur(l)+fct(l)+dirig(l)+marq(l)+medal(l)+conc(l)+spk(l)+bx(l)+dcr(l)+drv(l)+rvb(l)+clm(l);return t?`<div class="tags">${t}</div>`:"";})()}
       ${(()=>{const p=[];if(l.code&&String(l.code).length>8)p.push(esc(l.code));if(n(l.qte))p.push(`${l.qte.toLocaleString("fr-FR")} part${l.qte>1?"s":""}`);if(n(l.pru))p.push(`<span class="nw">PRU ${eur(l.pru)}${n(l.qte)>0?'&nbsp;<span class="okin" title="Ligne achetée">👍</span>':""}</span>`);const rv=!l.vendu&&revendue(l);const v=l.vendu?` <span class="sold" title="Vendue${l.vendu.date?" le "+fdate(l.vendu.date):""} : gardée pour mémoire, hors totaux, dividendes et plus-values">$</span>`:rv?` <span class="sold" title="Déjà revendue une fois (en partie), ${rv.d?"dernière vente le "+fdate(rv.d):"vente avant le suivi"} : titres encore détenus">$</span>`:"";return p.length||v?`<div class="code cl">${p.join(" · ")}${v}</div>`:"";})()}${(()=>{const m=maxTxt(l);return m?`<div class="code cl">${m}</div>`:"";})()}
       ${(()=>{const h=crit(l)+lynchTxt(l)+vebitTxt(l)+memo(l)+(l.concentration?.txt&&l.concentration.niveau!=="faible"?`<div class="hq">Concentration ${esc(l.concentration.type||"client")} : ${esc(l.concentration.txt)}</div>`:"");return h?`<div class="hqw">${abrege(h)}</div>`:"";})()}
