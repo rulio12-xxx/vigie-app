@@ -113,7 +113,7 @@ h1{font:800 24px/1 var(--f-display);font-stretch:78%;letter-spacing:.01em;margin
 .hq{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35}
 .hq .perhi{color:var(--down);font-weight:700}
 .perb.arb{color:var(--sell)}.perb.arbw{color:var(--muted);font-weight:600}.arbv{font-size:11px;color:var(--muted);margin-top:2px;max-width:130px;margin-left:auto;line-height:1.25;overflow-wrap:anywhere}
-.perb{display:inline-block;margin-top:3px;font-size:13px;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid currentColor;white-space:nowrap}.perb.ok{color:var(--up)}.perb.moy{color:var(--ink)}.perb.hi{color:var(--down)}.perb.na{color:var(--muted);font-weight:600}
+.perb{display:inline-block;margin-top:3px;font-size:13px;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid currentColor;white-space:nowrap}.perb.ok{color:var(--up)}.perb.moy,.perb.bas{color:var(--ink)}.perb.hi{color:var(--down)}.perb.na{color:var(--muted);font-weight:600}
 .hqw{grid-column:1/-1;min-width:0;font-size:11px;line-height:.9;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;line-clamp:8;overflow:hidden}
 .hqw .hq{display:inline;margin:0}.hqw .hq+.hq::before{content:" · "}
 .hq .y{color:var(--up)} .hq .x{color:var(--muted);opacity:.7}
@@ -558,9 +558,11 @@ function perL(l){ // PER bien visible sur chaque ligne (22/11/2026) : cours du j
   return m?{v:parseFloat(m[1].replace(",",".")),src:esc(k)}:/négatif|non significatif|non calculable/.test(k)?{v:null,src:esc(k)}:null;
 }
 /* couleur du PER (06/12/2026, Rulio12 : « Met la en verte si elle ne dépasse pas les 12,9 ») : vert ≤ 12,9 (seuil de la 1re étoile Higgons), rouge au-dessus ; comparé au chiffre affiché, arrondi au dixième */
-const PER_VERT=12.9;
+/* PER trop petit (06/12/2026, Rulio12 : « On peut garder les per en noir quand ils sont trop petits ») : sous 6,5 (borne basse du filtre d'achat, PER_MIN de appliquer.py), pastille noire */
+const PER_VERT=12.9, PER_BAS=6.5;
 function perOk(v){return Math.round(v*10)/10<=PER_VERT;}
-function perCls(l){const p=perL(l);return !p?null:p.v==null?"na":perOk(p.v)?"ok":"hi";}
+function perK(v){return Math.round(v*10)/10<PER_BAS?"bas":perOk(v)?"ok":"hi";}
+function perCls(l){const p=perL(l);return !p?null:p.v==null?"na":perK(p.v);}
 /* vignette d'assurance vie à arbitrer (06/12/2026, demande de Rulio12 : « un statut à vendre avec le support proposé dans la vignette, comme le PER ») :
    « À vendre » quand le gain visé est atteint, « Arbitrage +X % » en attente ; dessous, le support d'accueil le moins cher proposé par le robot. */
 function arbBadge(l){const a=l.arbitrage;if(!a||!(Q(l)>0)||n(a.cible)==null)return "";
@@ -572,8 +574,8 @@ function arbBadge(l){const a=l.arbitrage;if(!a||!(Q(l)>0)||n(a.cible)==null)retu
 function perBadge(l){
   const p=perL(l); if(!p) return "";
   if(p.v==null) return `<div><span class="perb na" title="PER non significatif (${p.src})">PER n.s.</span></div>`;
-  const cls=perOk(p.v)?"ok":"hi";
-  return `<div><span class="perb ${cls}" title="PER ${p.v.toFixed(1).replace(".",",")} : ${p.src}. Vert ≤ 12,9 (1re étoile Higgons), rouge au-dessus">PER ${p.v.toFixed(1).replace(".",",")}</span></div>`;
+  const cls=perK(p.v);
+  return `<div><span class="perb ${cls}" title="PER ${p.v.toFixed(1).replace(".",",")} : ${p.src}. Noir sous 6,5 (trop bas, souvent un bénéfice exceptionnel), vert de 6,5 à 12,9 (1re étoile Higgons), rouge au-dessus">PER ${p.v.toFixed(1).replace(".",",")}</span></div>`;
 }
 function crit(l){
   const c=l.higgons?.criteres; if(!Array.isArray(c)||!c.length) return "";
@@ -1093,7 +1095,7 @@ function render(){
     [5,4,3].map(k=>`<button class="chip" type="button" data-star="${k}" aria-pressed="${filterStar===k}" title="Note Higgons ${k}/5"><span style="color:#b8860b">${"★".repeat(k)}</span> <span class="num">${base.filter(l=>starN(l)===k).length}</span></button>`).join("")+
     `<button class="chip" type="button" data-ly="peg" aria-pressed="${filterLy==="peg"}" title="Étoile bleue de Lynch : PEG < 1"><span style="color:var(--lyn)">★</span> Lynch PEG <span class="num">${base.filter(l=>l.lynch?.etoilePeg).length}</span></button>`+
     `<button class="chip" type="button" data-ly="div" aria-pressed="${filterLy==="div"}" title="Étoile violette de Lynch : (croissance + rendement) ÷ PER ≥ 2"><span class="lyn-t div">★</span> Lynch div. <span class="num">${base.filter(l=>l.lynch?.etoileDividende).length}</span></button>`+
-    [["ok","≤ 12,9","PER de 12,9 ou moins (pastille verte)"],["hi","> 12,9","PER au-dessus de 12,9 (pastille rouge)"],["na","n.s.","PER non significatif : bénéfice négatif"]].map(([k,t,ti])=>`<button class="chip" type="button" data-per="${k}" aria-pressed="${filterPer===k}" title="${ti}"><span class="perb ${k}" style="margin:0;font-size:11px;padding:0 5px">PER ${t}</span> <span class="num">${base.filter(l=>perCls(l)===k).length}</span></button>`).join("")+
+    [["bas","< 6,5","PER sous 6,5, trop bas (pastille noire)"],["ok","6,5-12,9","PER de 6,5 à 12,9 (pastille verte)"],["hi","> 12,9","PER au-dessus de 12,9 (pastille rouge)"],["na","n.s.","PER non significatif : bénéfice négatif"]].map(([k,t,ti])=>`<button class="chip" type="button" data-per="${k}" aria-pressed="${filterPer===k}" title="${ti}"><span class="perb ${k}" style="margin:0;font-size:11px;padding:0 5px">PER ${t}</span> <span class="num">${base.filter(l=>perCls(l)===k).length}</span></button>`).join("")+
     `<button class="chip" type="button" id="for" aria-pressed="${filterOr}" title="Lignes sensibles à l'or (régression 12 mois)"><svg viewBox="0 0 20 12" width="16" height="10" aria-hidden="true" style="vertical-align:-1px;margin-right:3px"><path d="M4 1h12l3 10H1z" fill="#d4a017" stroke="#9a7209" stroke-width="1"/><path d="M5.2 2.5h9.6" stroke="#f6dc7a" stroke-width="1.2"/></svg> Lié or <span class="num">${base.filter(isOr).length}</span></button>`+
     `<button class="chip" type="button" id="fpe" aria-pressed="${filterPe}" title="Lignes sensibles au pétrole (régression 12 mois) et pétrolières">🛢 Pétrole <span class="num">${base.filter(isPe).length}</span></button>`+
     `<button class="chip" type="button" id="fim" aria-pressed="${filterIm}" title="Valeurs liées au cycle immobilier : foncières, promoteurs, constructeurs de maisons, matériaux de construction (BTP et concessions exclus)">🏠 Immobilier <span class="num">${base.filter(isIm).length}</span></button>`+
