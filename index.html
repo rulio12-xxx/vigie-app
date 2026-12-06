@@ -477,6 +477,11 @@ function evaluate(l){
     out.forEach(r=>{if(r.tag==="Vendre"){r.tag="Vendre 1/3";r.txt+=" · long terme : vendre un tiers, laisser courir le reste";}});
     const nt=n(l.higgons?.note); if(nt!=null&&nt<=2&&isAct(l)&&l.horizon?.auto!==false) /* long terme choisi à la main : pas d'alerte (08/11/2026) */ out.push({cls:"p-warn",tag:"Note dégradée",k:"soonsell",rk:2,txt:`Long terme mais note ${nt}★ : la thèse Higgons ne tient plus — vendre ou passer en court terme ?`});
   }
+  // arbitrage des supports d'assurance vie mal notés (06/12/2026, Rulio12) : calcul du robot (champ « arbitrage ») ; ≤ 2★ → gain visé = multiple de 5 % au-dessus, au moins +5 %
+  const ab=l.arbitrage; if(Q(l)>0&&ab&&n(ab.cible)!=null){const g=pr?c/pr-1:n(ab.gain),ok=g!=null&&g>=n(ab.cible)-1e-9;
+    const vs=(ab.vers||[]).map(x=>`${esc(x.nom)} ${"★".repeat(Math.round(n(x.note)||0))}${n(x.ecart)!=null?` (${pct(+x.ecart).replace("-","−")} vs indice)`:""}`).join(" · ")||(l.contrat==="Fortuneo Vie"?"aucun support mieux noté pour l'instant":"un support mieux noté de ce contrat");
+    const t=`Noté ${ab.note}★ : gain ${g!=null?pct(g).replace("-","−"):"?"} sur le PRU, cible <b>+${Math.round(n(ab.cible)*100)} %</b> (VL ${eur(+ab.prixCible)}) · vers ${vs} · arbitrage chez l'assureur, pas d'ordre automatique`;
+    out.push(ok?{cls:"p-sell",tag:"Arbitrer",k:"sell",rk:0,txt:t}:{cls:"p-ok",tag:"Arbitrage visé",k:null,rk:3,txt:t});}
   rank=Math.min(...out.map(r=>r.rk));
   return {rank,rules:out};
 }
@@ -724,7 +729,7 @@ function ordresDuJour(){
   lines.filter(l=>!l.masque).forEach(l=>{
     const c=n(l.cours);if(c==null)return;
     const e=evaluate(l), pr=n(l.pru), q=Q(l)||0, a=l.achat||{}, v=l.vente||{};
-    const s=e.rules.find(r=>r.k==="sell");
+    const s=e.rules.find(r=>r.k==="sell"&&r.tag!=="Arbitrer"); /* arbitrage d'assurance vie : ligne à part, pas d'ordre de bourse (06/12/2026) */
     if(s&&q>0){let qte=q,prix=c;
       if(/^Alléger/.test(s.tag)){const m=String(s.txt).match(/<b>(\d+) action/);qte=m?+m[1]:q;}
       else if(s.tag==="Vendre 1/3")qte=Math.ceil(q/3);
@@ -741,6 +746,7 @@ function ordresDuJour(){
     else if(renfTxt(l)) add(l,"achat",l.renfort?.suiveur?"Renfort (rebond après −10 %)":"Renfort sous PRU − 10 %",n(l.renfort.prix),rpNb(l)||cap6(l,n(l.renfort.prix)));
     else if(creuxTxt(l)) add(l,"achat","Renfort (creux d'ETF)",c,rpNb(l));
     if(bas8Txt(l)) add(l,"arbitrage","Plus bas 8 mois : arbitrage à demander (assurance vie)",null,null);
+    if(e.rules.some(r=>r.tag==="Arbitrer")) add(l,"arbitrage",`Arbitrer (noté ${l.arbitrage.note}★, cible +${Math.round(n(l.arbitrage.cible)*100)} % atteinte)`,null,null);
   });
   // vérification des doublons
   const T=txs?.liste||[], P=(ordresPrep?.liste||[]);
