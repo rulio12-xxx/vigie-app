@@ -16,3 +16,5 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 ## Ligne moyenne (04/12/2026)
 
 L'en-tête affiche « Ligne moyenne PEA » : valeur moyenne des lignes du PEA et du PEA-PME seulement (avant le 04/12, le PER et le CTO étaient comptés et gonflaient le chiffre : 503 € au lieu de 174 €). Depuis la v200, la cible affichée est 6 % du PEA (≈ 16 lignes), calculée en direct ; l'info-bulle liste les lignes sous la cible.
+
+**Chance de vente à 12 mois (v205, 06/12/2026)** : chaque action détenue affiche « ● Vente xx € : yy % de chance en 12 mois », en vert (≥ 60 %), orange (35-60 %) ou rouge (< 35 %). Le chiffre est calculé par le robot (`vente.chance12` dans `portefeuille.json`) ; les seuils de couleur ont été calibrés sur 10 ans d'historique (159 actions) : une chance annoncée de 30-40 % a donné une vente 34 fois sur 100, 60-70 % → 64 fois. Repère seulement, aucun ordre modifié.
