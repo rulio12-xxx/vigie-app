@@ -479,7 +479,7 @@ function evaluate(l){
   }
   // arbitrage des supports d'assurance vie mal notés (06/12/2026, Rulio12) : calcul du robot (champ « arbitrage ») ; ≤ 2★ → gain visé = multiple de 5 % au-dessus, au moins +5 %
   const ab=l.arbitrage; if(Q(l)>0&&ab&&n(ab.cible)!=null){const g=pr?c/pr-1:n(ab.gain),ok=g!=null&&g>=n(ab.cible)-1e-9;
-    const vs=(ab.vers||[]).map(x=>`${esc(x.nom)} ${"★".repeat(Math.round(n(x.note)||0))}${n(x.ecart)!=null?` (${pct(+x.ecart).replace("-","−")} vs indice)`:""}`).join(" · ")||(l.contrat==="Fortuneo Vie"?"aucun support mieux noté pour l'instant":"un support mieux noté de ce contrat");
+    const vs=(ab.vers||[]).map(x=>`${esc(x.nom)} ${"★".repeat(Math.round(n(x.note)||0))}${n(x.ecart)!=null?` (${pct(+x.ecart).replace("-","−")} vs indice${n(x.bonnesAnnees)!=null?`, ${x.bonnesAnnees} bonnes années sur ${x.anneesConnues||5}`:""})`:""}`).join(" · ")||(l.contrat==="Fortuneo Vie"?"aucun support mieux noté pour l'instant":"un support mieux noté de ce contrat");
     const t=`Noté ${ab.note}★ : gain ${g!=null?pct(g).replace("-","−"):"?"} sur le PRU, cible <b>+${Math.round(n(ab.cible)*100)} %</b> (VL ${eur(+ab.prixCible)}) · vers ${vs} · arbitrage chez l'assureur, pas d'ordre automatique`;
     out.push(ok?{cls:"p-sell",tag:"Arbitrer",k:"sell",rk:0,txt:t}:{cls:"p-ok",tag:"Arbitrage visé",k:null,rk:3,txt:t});}
   rank=Math.min(...out.map(r=>r.rk));
