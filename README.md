@@ -13,6 +13,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## Durée de détention moyenne (06/12/2026, v206)
+
+L'en-tête affiche « Détention moyenne X mois · ventes Y mois · objectif ≤ 7 mois » : âge moyen des actions détenues au PEA et au PEA-PME depuis leur premier achat, et durée moyenne des ventes réalisées (journal des transactions). Les lignes achetées avant le début du suivi (20/10/2026) sont comptées depuis cette date : la durée est alors marquée « minorée ». Les lignes de plus de 12 mois sont comptées en rouge ; l'info-bulle détaille ventes et lignes anciennes. L'objectif vient d'un backtest de 10 ans (achats en repli vendus à +20 % : 6,2 mois en moyenne, 7,3 mois d'âge moyen en portefeuille).
+
 ## Ligne moyenne (04/12/2026)
 
 L'en-tête affiche « Ligne moyenne PEA » : valeur moyenne des lignes du PEA et du PEA-PME seulement (avant le 04/12, le PER et le CTO étaient comptés et gonflaient le chiffre : 503 € au lieu de 174 €). Depuis la v200, la cible affichée est 6 % du PEA (≈ 16 lignes), calculée en direct ; l'info-bulle liste les lignes sous la cible.
