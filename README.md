@@ -24,3 +24,5 @@ L'en-tête affiche « Ligne moyenne PEA » : valeur moyenne des lignes du PEA et
 **Chance de vente à 12 mois (v205, 06/12/2026)** : chaque action détenue affiche « ● Vente xx € : yy % de chance en 12 mois », en vert (≥ 60 %), orange (35-60 %) ou rouge (< 35 %). Le chiffre est calculé par le robot (`vente.chance12` dans `portefeuille.json`) ; les seuils de couleur ont été calibrés sur 10 ans d'historique (159 actions) : une chance annoncée de 30-40 % a donné une vente 34 fois sur 100, 60-70 % → 64 fois. Repère seulement, aucun ordre modifié.
 
 **Chance corrigée d'après les plus hauts de séance (v207, 06/12/2026)** : un ordre limite passe dès que le cours du jour touche le prix. Testé sur 10 ans de plus hauts réels (155 actions) : la formule seule était un peu optimiste entre 25 et 55 % (35 % annoncé → 31 % réel) ; la chance affichée est maintenant corrigée (formule seule visible au survol).
+
+**Revente à +20 % net de tous les frais (v211, 07/12/2026)** : le prix de revente proposé (bouton « Préparer les ordres », repère +20 % des cartes) = PRU × 1,20 ÷ (1 − 0,35 %), arrondi au centime supérieur ; le PRU contient déjà les frais d’chat.
