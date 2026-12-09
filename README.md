@@ -13,6 +13,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## PER au cours du jour dans les critères (09/12/2026, v212)
+
+Le bloc des critères affiche « (au cours du jour : x) » à côté du critère PER de la note Higgons quand le cours a bougé depuis le recalcul mensuel de la note (exemple : Nexans, −23 % le 09/12, critère « PER 17,1 » de la note du 06/12 → au cours du jour 13,2). Si le seuil de la 1re étoile (12,9) est franchi, la mention ajoute « → 1re étoile gagnée/perdue au recalcul du 1er du mois » : la note elle-même reste recalculée une fois par mois. Le détail de l'analyse montre aussi « PER (note) · au cours du jour ». Les étoiles de Lynch utilisent maintenant ce même PER du jour (robot, `lynch.py`).
+
 ## Durée de détention moyenne (06/12/2026, v206)
 
 L'en-tête affiche « Détention moyenne X mois · ventes Y mois · objectif ≤ 7 mois » : âge moyen des actions détenues au PEA et au PEA-PME depuis leur premier achat, et durée moyenne des ventes réalisées (journal des transactions). Les lignes achetées avant le début du suivi (20/10/2026) sont comptées depuis cette date : la durée est alors marquée « minorée ». Les lignes de plus de 12 mois sont comptées en rouge ; l'info-bulle détaille ventes et lignes anciennes. L'objectif vient d'un backtest de 10 ans (achats en repli vendus à +20 % : 6,2 mois en moyenne, 7,3 mois d'âge moyen en portefeuille).
