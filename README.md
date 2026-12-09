@@ -13,6 +13,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## « Proches de l'achat » = achats possibles seulement (09/12/2026, v213)
+
+Une action à moins de 2 % de son seuil n'est plus comptée dans « Proches de l'achat » si elle ne serait de toute façon pas proposée : note 0-2★ sans étoile de Lynch (règle du 08/11/2026) ou hors filtre PER (`achat.horsFiltre`, calculé par le robot dès 2 % au-dessus du seuil). Sa tuile reste « Achat en veille » avec « seuil proche, mais … : ne sera pas proposé à l'achat ». Même exclusion pour « La plus proche ». Fonction `blocAchat()`.
+
 ## PER au cours du jour dans les critères (09/12/2026, v212)
 
 Le bloc des critères affiche « (au cours du jour : x) » à côté du critère PER de la note Higgons quand le cours a bougé depuis le recalcul mensuel de la note (exemple : Nexans, −23 % le 09/12, critère « PER 17,1 » de la note du 06/12 → au cours du jour 13,2). Si le seuil de la 1re étoile (12,9) est franchi, la mention ajoute « → 1re étoile gagnée/perdue au recalcul du 1er du mois » : la note elle-même reste recalculée une fois par mois. Le détail de l'analyse montre aussi « PER (note) · au cours du jour ». Les étoiles de Lynch utilisent maintenant ce même PER du jour (robot, `lynch.py`).

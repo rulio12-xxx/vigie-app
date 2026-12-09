@@ -380,6 +380,10 @@ const fdate=s=>{if(!s)return "";const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2}
 const n=v=>(v===""||v==null||isNaN(+v))?null:+v;
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
+/* raison pour laquelle une action non détenue ne serait pas proposée même sous son seuil (09/12/2026) : pari 0-2★ sans étoile de Lynch (règle du 08/11/2026) ou hors filtre PER (règle du 21/11/2026, calculé par le robot près du seuil) ; null si rien ne bloque */
+const blocAchat=l=>{const a=l.achat||{},nt=n(l.higgons?.note);if(!isAct(l)||a.manuel)return null;
+  if(nt!=null&&nt<=2&&!(l.lynch?.etoilePeg||l.lynch?.etoileDividende))return `note ${nt}★ sans étoile de Lynch`;
+  if(a.horsFiltre)return esc(a.horsFiltre);return null;};
 /* ---- moteur de règles : prix cible + date limite ---- */
 function evaluate(l){
   const c=n(l.cours), out=[]; let rank=4;
@@ -413,9 +417,11 @@ function evaluate(l){
     else if(c<=p&&isAct(l)&&!a.manuel&&a.attenteCreux) r={cls:"p-warn",tag:"Attente d'un creux",k:"soonbuy",rk:2,txt:`Cours sous le seuil de <b>${eur1(p)}</b> · ${esc(a.attenteCreux)}`};
     else if(c<=p) r={cls:"p-buy",tag:"Acheter",k:"buy",rk:0,txt:`Cours sous le seuil de <b>${eur1(p)}</b>${dl!=null?` · reste ${dl} j`:""}${limTxt(a)}`};
     else{
-      const soon=dl!=null&&dl<=SOON_DAYS, near=(c-p)/p<NEAR_BUY; // écart mesuré par rapport au seuil, comme la routine
+      const soon0=dl!=null&&dl<=SOON_DAYS, near0=(c-p)/p<NEAR_BUY; // écart mesuré par rapport au seuil, comme la routine
+      // 09/12/2026 (demande de Rulio12) : « Proches de l'achat » ne montre que de vrais achats possibles ; une 0-2★ sans étoile de Lynch ou hors filtre PER reste en veille, avec la raison
+      const bloq=(soon0||near0)?blocAchat(l):null, soon=soon0&&!bloq, near=near0&&!bloq;
       r={cls:soon||near?"p-warn":"p-ok",tag:soon?"Échéance proche":near?"Seuil proche":"Achat en veille",k:soon||near?"soonbuy":null,rk:soon||near?2:3,
-         txt:`Achat ≤ <b>${eur1(p)}</b> · encore ${pct(-dist).replace("-","−")}${dl!=null?` · ${dl} j restants (${fdate(a.avant)})`:""}${near?limTxt(a):""}`};
+         txt:`Achat ≤ <b>${eur1(p)}</b> · encore ${pct(-dist).replace("-","−")}${dl!=null?` · ${dl} j restants (${fdate(a.avant)})`:""}${near?limTxt(a):""}${bloq?` · <span class="nc">seuil proche, mais ${bloq} : ne sera pas proposé à l'achat</span>`:""}`};
     }
     if(dA&&n(l.pru)==null)r.txt+=dA;
     out.push(r);
@@ -1061,7 +1067,7 @@ function render(){
   // et la plus proche de son objectif de vente (détenue) sont signalées « La plus proche »
   {const has=k=>ev.some(x=>x.e.rules.some(r=>r.k===k));
    const best=(f)=>ev.map(x=>({x,d:f(x.l)})).filter(y=>y.d!=null&&y.d>0).sort((a,b)=>a.d-b.d)[0];
-   if(!has("soonbuy")){const b=best(l=>{const c=n(l.cours),p=n(l.achat?.prixDerive)??n(l.achat?.prix);return n(l.pru)==null&&!(Q(l)>0)&&c!=null&&p?(c-p)/p:null;});
+   if(!has("soonbuy")){const b=best(l=>{const c=n(l.cours),p=n(l.achat?.prixDerive)??n(l.achat?.prix);return n(l.pru)==null&&!(Q(l)>0)&&c!=null&&p&&!blocAchat(l)?(c-p)/p:null;});
      if(b){b.x.e.rules.push({cls:"p-warn",tag:"La plus proche",k:"soonbuy",rk:2,txt:`Aucune ligne à moins de ${NEAR_BUY*100} % de son prix d'achat : c'est la plus proche (${pct(b.d)} au-dessus)`});b.x.e.rank=Math.min(b.x.e.rank??3,2);}}
    if(!has("soonsell")){const b=best(l=>{const c=n(l.cours),pr=n(l.pru);if(!(Q(l)>0)||c==null)return null;const o=l.horizon?.type==="court"&&pr?pr*1.2:(n(l.vente?.objectifDerive)??n(l.vente?.objectif));return o?(o-c)/o:null;});
      if(b){b.x.e.rules.push({cls:"p-warn",tag:"La plus proche",k:"soonsell",rk:2,txt:`Aucune ligne à moins de ${NEAR_PCT*100} % de son objectif : c'est la plus proche (encore ${pct(b.d/(1-b.d))})`});b.x.e.rank=Math.min(b.x.e.rank??3,2);}}}
@@ -1078,7 +1084,7 @@ function render(){
   const cnt={sell:0,soonsell:0,buy:0,soonbuy:0,buy2:0,buy3:0,drop:0,hg:0,lyb:0};
   ev.filter(inScope).forEach(({l,e})=>{const ks=new Set(e.rules.map(r=>r.k).filter(Boolean));ks.forEach(k=>{if(k in cnt)cnt[k]++;});if(isDrop(l))cnt.drop++;if(isHg(l))cnt.hg++;if(isLyB(l))cnt.lyb++;});
   const labels={sell:"À vendre",soonsell:"Proches de la vente",buy:"À acheter",soonbuy:"Proches de l'achat",buy2:"Achat 2e ordre",buy3:"Achat 3e ordre (essai)",drop:"Sous le seuil violet",hg:"Sous le seuil Higgons",lyb:"Sous le bon marché Lynch"};
-  const details={sell:"Objectif ou stop atteint",soonsell:`À moins de ${NEAR_PCT*100} % ou ${SOON_DAYS} jours de la vente`,buy:"Sous le seuil d'achat, filtre PER et creux du CAC",soonbuy:`À moins de ${String(NEAR_BUY*100).replace('.',',')} % ou ${SOON_DAYS} jours de l'achat`,buy2:"Sans creux : filtre PER, valeur agitée et −30 % du plus haut 12 mois, à défaut d'achat de 1er ordre",buy3:"Objectif des analystes ≥ +20 % (≥ 5 analystes) corroboré par nos notations, à défaut d'achat de 1er ordre",drop:"−10 % du PRU ; ETF : avec un creux ; action : hors forte baisse",hg:"Cours sous la valeur Higgons",lyb:"Cours sous le prix « bon marché » de Lynch (juste prix ÷ 2)"};
+  const details={sell:"Objectif ou stop atteint",soonsell:`À moins de ${NEAR_PCT*100} % ou ${SOON_DAYS} jours de la vente`,buy:"Sous le seuil d'achat, filtre PER et creux du CAC",soonbuy:`À moins de ${String(NEAR_BUY*100).replace('.',',')} % ou ${SOON_DAYS} jours de l'achat, achat possible (note et filtre PER)`,buy2:"Sans creux : filtre PER, valeur agitée et −30 % du plus haut 12 mois, à défaut d'achat de 1er ordre",buy3:"Objectif des analystes ≥ +20 % (≥ 5 analystes) corroboré par nos notations, à défaut d'achat de 1er ordre",drop:"−10 % du PRU ; ETF : avec un creux ; action : hors forte baisse",hg:"Cours sous la valeur Higgons",lyb:"Cours sous le prix « bon marché » de Lynch (juste prix ÷ 2)"};
   $("#signals").innerHTML=Object.keys(cnt).map(k=>`<button class="sig" type="button" data-k="${k}" title="${esc(details[k])}" aria-pressed="${filterSig===k}"><span class="n">${cnt[k]}</span><span class="t">${labels[k]}</span></button>`).join("");
   // types d'actifs + bouton tout réafficher
   $("#types").innerHTML=TYPES.filter(t=>lines.some(l=>typeOf(l)===t)).map(t=>`<button class="chip" type="button" data-type="${t}" aria-pressed="${filterType===t}">${t} <span class="num">${lines.filter(l=>typeOf(l)===t).length}</span></button>`).join("")+

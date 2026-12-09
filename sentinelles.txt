@@ -19,3 +19,4 @@ vigie-app-v
 Ligne moyenne PEA
 de chance en 12 mois
 Détention moyenne
+const blocAchat=
