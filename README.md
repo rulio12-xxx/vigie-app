@@ -17,6 +17,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 
 Une action à moins de 2 % de son seuil n'est plus comptée dans « Proches de l'achat » si elle ne serait de toute façon pas proposée : note 0-2★ sans étoile de Lynch (règle du 08/11/2026) ou hors filtre PER (`achat.horsFiltre`, calculé par le robot dès 2 % au-dessus du seuil). Sa tuile reste « Achat en veille » avec « seuil proche, mais … : ne sera pas proposé à l'achat ». Même exclusion pour « La plus proche ». Fonction `blocAchat()`.
 
+## PER hors plus-value exceptionnelle (11/12/2026, v214)
+
+Quand le BPA estimé de Yahoo inclut un gain ponctuel (vente d'une activité…), le robot garde le BPA récurrent dans `analyse.estimations` et le chiffre brut dans `analyse.estimationsYahoo`. L'info-bulle de la pastille PER ajoute « (hors exceptionnel ; Yahoo x € avec la plus-value) » et le détail de l'analyse affiche une ligne « BPA estimé corrigé » (texte de `analyse.estimationsRecurrentes.note`). Premier cas : Sogeclair, 2026e 2,21 € au lieu de 5,60 € (vente de l'ingénierie Airbus à Akkodis) → PER 15 au lieu de 5,9.
+
 ## PER au cours du jour dans les critères (09/12/2026, v212)
 
 Le bloc des critères affiche « (au cours du jour : x) » à côté du critère PER de la note Higgons quand le cours a bougé depuis le recalcul mensuel de la note (exemple : Nexans, −23 % le 09/12, critère « PER 17,1 » de la note du 06/12 → au cours du jour 13,2). Si le seuil de la 1re étoile (12,9) est franchi, la mention ajoute « → 1re étoile gagnée/perdue au recalcul du 1er du mois » : la note elle-même reste recalculée une fois par mois. Le détail de l'analyse montre aussi « PER (note) · au cours du jour ». Les étoiles de Lynch utilisent maintenant ce même PER du jour (robot, `lynch.py`).
