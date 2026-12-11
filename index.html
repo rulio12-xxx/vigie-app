@@ -556,7 +556,9 @@ function lynchStars(l){ // critères de Peter Lynch (08/11/2026) : ★ bleue = P
 function perL(l){ // PER bien visible sur chaque ligne (22/11/2026) : cours du jour ÷ BPA estimé (comme le PER moyen), sinon PER des critères
   if(typeOf(l)!=="Actions"||l.env==="PEE") return null;
   const a=l.analyse||{},r=a.ratios||{},c=n(l.cours),b=n(a.estimations?.[r.perBase]);
-  if(c!=null&&b!=null&&(a.devise||"EUR")==="EUR") return b>0?{v:c/b,src:`cours ${eur(c)} ÷ BPA ${esc(r.perBase||"")} ${eur(b)}`}:{v:null,src:"bénéfice estimé négatif"};
+  // 11/12/2026 (Sogeclair) : BPA estimé hors résultat exceptionnel (analyse.estimationsRecurrentes) quand le consensus Yahoo inclut une plus-value de cession
+  const by=n(a.estimationsYahoo?.[r.perBase]),hx=by!=null&&b!=null&&Math.abs(by-b)>0.005?` (hors exceptionnel ; Yahoo ${eur(by)} avec la plus-value)`:"";
+  if(c!=null&&b!=null&&(a.devise||"EUR")==="EUR") return b>0?{v:c/b,src:`cours ${eur(c)} ÷ BPA ${esc(r.perBase||"")} ${eur(b)}${hx}`}:{v:null,src:"bénéfice estimé négatif"};
   if(n(r.per)!=null) return {v:+r.per,src:`PER ${esc(r.perBase||"")} de l'analyse`};
   const k=(l.higgons?.criteres||[]).map(x=>x.k||"").find(k=>/\bPER\b/.test(k));
   if(!k) return null;
@@ -640,6 +642,7 @@ function anaBlock(l){
       ${row("BPA (€)","bpa",2)}${row("Résultat net (M€)","rn",0)}${row("Fonds propres (M€)","fp",0)}${row("Dette nette (M€)","dn",0)}</tbody></table></div>`;
   }
   const r=a?.ratios||{}, p=[];
+  if(a?.estimationsRecurrentes?.note) p.push(`<span class="k">BPA estimé corrigé</span> ${esc(a?.estimationsRecurrentes?.note)}`);
   if(r.roe!=null||r.detteFP!=null||r.per!=null) p.push(`<span class="k">ROE</span> ${pc(r.roe)} · <span class="k">dette nette / FP</span> ${pc(r.detteFP)} · <span class="k">PER ${esc(r.perBase||"")}</span> ${num(r.per,1)}${(()=>{const pj=perL(l);return pj&&pj.v!=null&&Math.abs(Math.round(pj.v*10)/10-(n(r.per)??-1))>=0.05?` (note) · <span class="k">au cours du jour</span> ${num(pj.v,1)}`:"";})()}`);
   if(a?.plusHaut12) p.push(`<span class="k">12 mois :</span> plus haut ${num(a.plusHaut12.v)} € (${fdate(a.plusHaut12.d)}) · plus bas ${num(a.plusBas12?.v)} € (${fdate(a.plusBas12?.d)})`);
   if(a?.consensus?.mediane) p.push(`<span class="k">Analystes :</span> objectif médian ${num(a.consensus.mediane)} € (${a.consensus.nb||"?"} analystes)`);
