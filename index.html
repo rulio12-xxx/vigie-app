@@ -332,6 +332,7 @@ fieldset{border-radius:16px}
   <details class="synth tx" id="mensBox" hidden><summary>Rendement mensuel et stratégie <span class="num" id="mensN"></span></summary><div id="mens"></div></details>
   <details class="synth tx" id="txBox" hidden><summary>Journal des transactions <span class="num" id="txN"></span></summary><div id="tx"></div></details>
   <div id="jour"></div>
+  <div id="paris"></div>
   <div class="signals" id="signals"></div>
   <div class="envs" id="types"></div>
   <div class="envs" id="envs"></div>
@@ -367,7 +368,7 @@ function fitLines(){const W=document.querySelector("header")?.getBoundingClientR
   const ea=document.querySelector("#ecartCac .fit1"),eb=document.querySelector("#ecartCac")?.previousElementSibling?.querySelector(".fit1");if(ea&&eb&&eb.style.fontSize)ea.style.fontSize=eb.style.fontSize;}
 addEventListener("resize",()=>fitLines());
 const typeOf=l=>l.type||((l.vl||l.env==="PEE"||l.env==="Assurance vie")?"Fonds":(l.fonds||String(l.higgons?.grille||"").startsWith("Fonds"))?"ETF":(l.higgons||l.analyse?.annees)?"Actions":"ETF");  // fonds/ETF notés selon la grille fonds : ETF (10/11/2026, REMX classé à tort en Actions)
-let filterPe=false, filterIm=false, filterIa=false, calib=null, perfJ=null, coh=null, especes=null, mens=null, txs=null, txEnv="", spec=null, specOpen=false, jour=null, lines=[], filterEnv=null, filterSig=null, filterDiv=null, filterBx=false, filterSv=false, filterMine=false, filterStar=null, filterLy=null, filterPer=null, filterOr=false, filterType=null /* par défaut : tous les types (09/11/2026) */, db=null, coll=null, editing=null;
+let filterPe=false, filterIm=false, filterIa=false, calib=null, perfJ=null, coh=null, especes=null, mens=null, txs=null, txEnv="", spec=null, specOpen=false, paris=null, parisOpen=false, jour=null, lines=[], filterEnv=null, filterSig=null, filterDiv=null, filterBx=false, filterSv=false, filterMine=false, filterStar=null, filterLy=null, filterPer=null, filterOr=false, filterType=null /* par défaut : tous les types (09/11/2026) */, db=null, coll=null, editing=null;
 
 const $=s=>document.querySelector(s);
 const eur1=v=>eur(v,1);
@@ -901,6 +902,19 @@ function renderSpec(){
     <div class="src">${esc(d.source||"")}. Grille fixe, pas une prévision ni un conseil : valeurs spéculatives, perte totale possible.</div></details>`;
   el.querySelector("details").addEventListener("toggle",e=>{specOpen=e.target.open;});
 }
+/* ---- poche « Paris » (12/12/2026, décision de Rulio12) : idées hors règles avec thèse, sortie et stop écrits à l'avance ---- */
+function renderParis(){
+  const el=$("#paris"), d=paris; if(!el) return;
+  if(!d||!Array.isArray(d.liste)||!d.liste.length){el.innerHTML="";return;}
+  const pc=x=>x==null?"—":(x>0?"+":"")+Math.round(x*100)+" %";
+  const cls=e=>e==="sortie atteinte"?"nr":e==="stop atteint"||e==="revue due"?"nb":"";
+  const rows=d.liste.map(p=>`<tr><td>${esc(p.nom||p.id)}</td><td>${p.cours!=null?eur(+p.cours,2):"—"}<br><span class="nc">${p.coursDate?fdate(p.coursDate):""}</span></td><td>${p.coursDebut!=null?eur(+p.coursDebut,2):"—"} (${pc(p.perf)})</td><td>${p.sortie!=null?eur(+p.sortie,2)+" ("+pc(p.ecartSortie)+")":"—"}</td><td>${p.stop!=null?eur(+p.stop,2)+" ("+pc(p.ecartStop)+")":"—"}</td><td>${p.chance12!=null?Math.round(p.chance12*100)+" %":"—"}</td><td><b class="${cls(p.etat)}">${esc(p.etat||"")}</b>${p.qte?`<br><span class="nc">${p.qte} titres</span>`:""}</td></tr>`).join("");
+  const txt=d.liste.map(p=>`<div class="src" style="white-space:normal;line-height:1.4"><b>${esc(p.nom||p.id)}</b> · <b>Thèse</b> : ${esc(p.these||"")}<br><b>Catalyseur</b> : ${esc(p.catalyseur||"")}<br><b>Risques</b> : ${esc(p.risques||"")}<br>Mise ${p.mise!=null?eur(+p.mise,0):"—"} au plus · revue le ${p.revue?fdate(p.revue):"—"}</div>`).join("");
+  el.innerHTML=`<details class="jour spec" ${parisOpen?"open":""}><summary><span class="jt">Paris</span><span class="jh">${d.liste.length} idée${d.liste.length>1?"s":""} hors règles · engagé ${eur(+d.engage||0,0)} sur ${eur(+d.budget||0,0)} (${eur(+d.maxIdee||0,0)} au plus par idée)</span><span class="jd">${fdate(d.date)}</span></summary>
+    <div class="sw"><table class="st"><tr><th>Valeur</th><th>Cours</th><th>Départ</th><th>Sortie</th><th>Stop</th><th>Chance 12 m</th><th>État</th></tr>${rows}</table></div>${txt}
+    <div class="src">Idées choisies hors des règles automatiques, chacune avec sa thèse, sa sortie et son stop fixés à l'avance ; l'achat reste à décider. Chance 12 m : probabilité de toucher la sortie d'après la seule volatilité (l'événement attendu n'y est pas compté). Le robot prévient une fois si la sortie, le stop ou la date de revue est atteint. Bilan à comparer aux règles au bout de 12 mois.</div></details>`;
+  el.querySelector("details").addEventListener("toggle",e=>{parisOpen=e.target.open;});
+}
 /* ---- risque de concentration (client, projet, produit ou pays) ---- */
 /* icône « attention » : ligne présente dans la table Spéculation */
 function spk(l){
@@ -1399,6 +1413,7 @@ window.addEventListener("pageshow",e=>{if(e.persisted&&typeof window.subscribe==
     try{unsubs.push(db.collection("journal").doc("mensuel").onSnapshot(d=>{mens=d.exists?d.data():null;renderMens();},()=>{}));}catch{}
     try{unsubs.push(db.collection("journal").doc("transactions").onSnapshot(d=>{txs=d.exists?d.data():null;renderTx();render();},()=>{}));}catch{}
     try{unsubs.push(db.collection("journal").doc("especes").onSnapshot(d=>{especes=d.exists?d.data():null;render();},()=>{}));}catch{}
+    try{unsubs.push(db.collection("journal").doc("paris").onSnapshot(d=>{paris=d.exists?d.data():null;renderParis();},()=>{}));}catch{}
     try{unsubs.push(db.collection("journal").doc("speculation").onSnapshot(d=>{spec=d.exists?d.data():null;renderSpec();render();},()=>{}));}catch{}
     try{unsubs.push(coll.onSnapshot(snap=>{lines=snap.docs.map(d=>({...d.data(),id:d.id}));$("#banner").hidden=true;render();markProtected();},
       e=>{const b=$("#banner");b.textContent="Connexion à la base perdue ("+(e&&e.code||"?")+"), nouvelle tentative…";b.hidden=false;retry=setTimeout(window.subscribe,3000);}));}catch{retry=setTimeout(window.subscribe,3000);}
