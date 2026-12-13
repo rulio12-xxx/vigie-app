@@ -13,6 +13,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## Pastille « PER 2026 » (13/12/2026, v220)
+
+La pastille PER sous le cours affiche l'année du BPA estimé en entier, en petit et non gras : « PER <small>2026</small> 12,4 » au lieu de « PER 26e 12,4 » (demande de Rulio12). Classe CSS `.perb .pery`. La ligne « compta 2025 : y » en dessous ne change pas.
+
 ## Prix de vente et gain net en texte (13/12/2026, v219)
 
 Chaque action vendue (en tout ou en partie) affiche dans sa ligne de commentaires 💬 : « 💰 Vendue 209,00 € le 07/12/26 (1 titre) · gain net +31,96 € (+18,1 %) ». Source : dernière vente du journal des transactions (exécutions du même jour regroupées) ; gain net = montant − frais de vente − PRU (frais d'achat compris) × quantité ; à défaut, `vendu.prix` seul. PEE exclu (retraits). Fonction `venteTxt`.
