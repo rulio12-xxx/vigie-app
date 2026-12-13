@@ -113,6 +113,7 @@ h1{font:800 24px/1 var(--f-display);font-stretch:78%;letter-spacing:.01em;margin
 .hq{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35}
 .hq .perhi{color:var(--down);font-weight:700}
 .perb.arb{color:var(--sell)}.perb.arbw{color:var(--muted);font-weight:600}.arbv{font-size:11px;color:var(--muted);margin-top:2px;max-width:130px;margin-left:auto;line-height:1.25;overflow-wrap:anywhere}
+.perv{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap}.perv .perw{color:#C77700;font-weight:700}
 .perb{display:inline-block;margin-top:3px;font-size:13px;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid currentColor;white-space:nowrap}.perb.ok{color:var(--up)}.perb.moy,.perb.bas{color:var(--ink)}.perb.hi{color:var(--down)}.perb.na{color:var(--muted);font-weight:600}
 .hqw{grid-column:1/-1;min-width:0;font-size:11px;line-height:.9;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;line-clamp:8;overflow:hidden}
 .hqw .hq{display:inline;margin:0}.hqw .hq+.hq::before{content:" · "}
@@ -584,7 +585,22 @@ function perBadge(l){
   const p=perL(l); if(!p) return "";
   if(p.v==null) return `<div><span class="perb na" title="PER non significatif (${p.src})">PER n.s.</span></div>`;
   const cls=perK(p.v);
-  return `<div><span class="perb ${cls}" title="PER ${p.v.toFixed(1).replace(".",",")} : ${p.src}. Noir sous 6,5 (trop bas, souvent un bénéfice exceptionnel), vert de 6,5 à 12,9 (1re étoile Higgons), rouge au-dessus">PER ${p.v.toFixed(1).replace(".",",")}</span></div>`;
+  const pb=l.analyse?.ratios?.perBase, est=n(l.analyse?.estimations?.[pb])!=null; // sans estimation, le PER affiché est déjà le PER comptable
+  const an=est?(pb||"").replace(/e$/,""):"", q=est?perPub(l):null, f=v=>v.toFixed(1).replace(".",",");
+  const w=q&&q.v!=null&&(q.v>0)&&(q.v/p.v>=PER_ECART||p.v/q.v>=PER_ECART);
+  const sub=q?`<div class="perv" title="PER comptable = cours ÷ bénéfice par action publié ${q.an}${q.rec?" (activités poursuivies, sans plus-value exceptionnelle)":""}, celui du filtre d'achat (6,5 à 10). PER analystes = cours ÷ bénéfice estimé ${an} (consensus, souvent « ajusté » sans charges exceptionnelles), celui de la 1re étoile.${w?" ⚠ Écart fort (× 1,8 ou plus) : charge ou gain exceptionnel, ou bénéfice en forte variation ; c'est le PER comptable qui décide de l'achat.":""}">compta ${q.an} : ${q.v==null?"n.s.":f(q.v)}${w?' <span class="perw">⚠</span>':""}</div>`:"";
+  return `<div><span class="perb ${cls}" title="PER analystes ${esc(an)} ${f(p.v)} : ${p.src}. Noir sous 6,5 (trop bas, souvent un bénéfice exceptionnel), vert de 6,5 à 12,9 (1re étoile Higgons), rouge au-dessus">PER ${an?esc(an.slice(2))+"e ":""}${f(p.v)}</span>${sub}</div>`;
+}
+/* PER comptable à côté du PER des analystes (13/12/2026, Rulio12 : « Pareil les per incohérence un peu partout ») : même calcul que
+   appliquer.per_publie (dernier BPA annuel publié, BPA des activités poursuivies s'il est saisi) ; ⚠ si les deux s'écartent de × 1,8 ou plus
+   (même seuil que la surveillance des comptes, SEUIL_PER) */
+const PER_ECART=1.8;
+function perPub(l){
+  const a=l.analyse||{},an=a.annees||{},ys=Object.keys(an).filter(y=>n(an[y]?.bpa)!=null).sort();
+  let c=n(l.cours); if(!ys.length||c==null) return null;
+  const y=ys[ys.length-1],d=an[y],rec=n(d.bpaPoursuivies)!=null,b=rec?n(d.bpaPoursuivies):n(d.bpa);
+  const cd=n(l.coursDevise); if(cd&&(a.devise||"EUR")!=="EUR") c=cd;
+  return {an:y,rec,v:b>0?c/b:null};
 }
 function crit(l){
   const c=l.higgons?.criteres; if(!Array.isArray(c)||!c.length) return "";
