@@ -505,7 +505,22 @@ const ch12Txt=l=>{const c=l.vente?.chance12;if(l.vendu||!(n(l.qte)>0)||!c||n(c.p
   return `<span class="nw" style="color:${col};font-weight:600" title="Chance que le cours touche au moins une fois le prix de vente (${esc(c.source||"")} ${eur(+c.prix)}) dans les 12 prochains mois, en comptant les plus hauts de séance (un ordre limite passe dès que le cours du jour touche le prix) : volatilité des 120 dernières séances, sans tendance, chance corrigée d'après le passé (calcul du robot, ${fdate(c.date)}${n(c.pBrut)!=null?`, formule seule ${Math.round(c.pBrut*100)} %`:""}). Calibrage sur les plus hauts de séance réels (155 actions, 2016-2026, ≈ 276 000 cas) : la formule seule annonçait 35 % pour 31 % de ventes réelles ; la chance affichée est corrigée. Couleurs : vert ≥ 60 % (vendu en pratique 2 fois sur 3 ou plus), orange 35-60 %, rouge < 35 % (moins d'une fois sur 3).">● Vente ${eur(+c.prix)} : ${pc} % de chance en 12 mois</span>`;};
 const renfTxt=l=>{const m=l.renfort;if(!m||(isEtfCreux(l)&&!l.creux?.ok)||fbEnCours(l)||n(m.prix)==null||m.date!==TODAY||!(m.suiveur||n(l.cours)<=n(m.seuil)))return "";return `<div class="rule"><span class="pill p-buy" style="background:var(--drop);color:#fff">Renforcer ?</span><span class="txt" title="${esc(m.base||"")}">${m.suiveur?`Rebond après −10 % : plus bas <b>${eur(+m.bas,2)}</b> (${fdate(m.basDate)})`:`Cours sous PRU − 10 % (<b>${eur(+m.seuil,2)}</b>)`} · limite conseillée <b>${eur(+m.prix,2)}</b> (${esc(m.tendance||"")})</span></div>`;};
 /* notes personnelles : le texte écrit entre guillemets dans le champ « note » est affiché dans la vignette */
-function memo(l){const t=String(l.note||"");const m=[...t.matchAll(/"([^"\n]+)"|“([^”\n]+)”/g)].map(x=>(x[1]||x[2]).trim()).filter(Boolean);return m.length?`<div class="hq memo">💬 ${m.map(esc).join(" · ")}</div>`:"";}
+function venteTxt(l){ // prix de vente et gain net en texte dans les commentaires (13/12/2026, demande de Rulio12) : dernière vente du journal des transactions (exécutions du même jour regroupées), sinon champ vendu.prix
+  if(l.env==="PEE")return ""; // PEE : retraits / déblocages, PRU avec décote et abondement, pas une vente de bourse
+  const L=(txs?.liste||[]).filter(t=>t.type==="vente"&&t.id===l.id&&n(t.prix));const g=v=>String(v).replace(".",",");
+  let d,prix,q=null,fr=0,pru=null;
+  if(L.length){d=L.map(t=>t.date||"").sort().pop();const J=L.filter(t=>(t.date||"")===d);const Q=J.reduce((a,t)=>a+(n(t.qte)||0),0);
+    if(Q>0){q=Q;prix=J.reduce((a,t)=>a+t.prix*(n(t.qte)||0),0)/Q;}else prix=J[J.length-1].prix;
+    fr=J.reduce((a,t)=>a+(n(t.frais)||0),0);pru=n(J.find(t=>n(t.pru))?.pru)??null;}
+  else if(l.vendu&&n(l.vendu.prix)){d=l.vendu.date||"";prix=+l.vendu.prix;q=n(l.vendu.qte)||null;}
+  else return "";
+  if(pru==null&&n(l.vendu?.pru))pru=+l.vendu.pru; if(pru==null&&n(l.pru))pru=+l.pru;
+  const qt=q?` (${g(+q.toFixed(4))} titre${q>1?"s":""})`:"";let gn="";
+  if(pru>0){if(q){const v=prix*q-fr-pru*q,pc=v/(pru*q);gn=` · gain net ${v>=0?"+":"−"}${eur(Math.abs(v))} (${pc>=0?"+":"−"}${g(Math.abs(pc*100).toFixed(1))} %)`;}
+    else{const pc=prix/pru-1;gn=` · ${pc>=0?"+":"−"}${g(Math.abs(pc*100).toFixed(1))} % sur le PRU`;}}
+  const t=`PRU ${pru>0?eur(pru):"inconnu"} (frais d'achat compris quand ils sont connus)${fr?`, frais de vente ${eur(fr)} déduits`:""}. Source : journal des transactions (avis Fortuneo ou saisie).`;
+  return `<span class="nw" style="font-weight:600" title="${esc(t)}">💰 ${l.vendu||!(n(l.qte)>0)?"Vendue":"Vente partielle"} ${eur(prix)}${d?" le "+fdate(d):""}${qt}${gn}</span>`;}
+function memo(l){const t=String(l.note||"");const m=[...t.matchAll(/"([^"\n]+)"|“([^”\n]+)”/g)].map(x=>(x[1]||x[2]).trim()).filter(Boolean).map(esc);const v=venteTxt(l);if(v)m.unshift(v);return m.length?`<div class="hq memo">💬 ${m.join(" · ")}</div>`:"";}
 function stars(l){
   const s=n(l.higgons?.note); if(s==null||s<1) return "";
   const k=Math.min(5,Math.round(s));

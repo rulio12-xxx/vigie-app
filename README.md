@@ -13,6 +13,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## Prix de vente et gain net en texte (13/12/2026, v219)
+
+Chaque action vendue (en tout ou en partie) affiche dans sa ligne de commentaires 💬 : « 💰 Vendue 209,00 € le 07/12/26 (1 titre) · gain net +31,96 € (+18,1 %) ». Source : dernière vente du journal des transactions (exécutions du même jour regroupées) ; gain net = montant − frais de vente − PRU (frais d'achat compris) × quantité ; à défaut, `vendu.prix` seul. PEE exclu (retraits). Fonction `venteTxt`.
+
 ## « Proches de l'achat » = achats possibles seulement (09/12/2026, v213)
 
 Une action à moins de 2 % de son seuil n'est plus comptée dans « Proches de l'achat » si elle ne serait de toute façon pas proposée : note 0-2★ sans étoile de Lynch (règle du 08/11/2026) ou hors filtre PER (`achat.horsFiltre`, calculé par le robot dès 2 % au-dessus du seuil). Sa tuile reste « Achat en veille » avec « seuil proche, mais … : ne sera pas proposé à l'achat ». Même exclusion pour « La plus proche ». Fonction `blocAchat()`.
