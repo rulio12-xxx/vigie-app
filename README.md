@@ -13,6 +13,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## Case « Note dégradée » : sortie sans perte (14/12/2026, v222)
+
+Carte de filtre « Note dégradée » (clé `degr`) après « Vente peu probable » (demande de Rulio12 : vérifier la stratégie quand une note est dégradée, sans perdre d'argent). Elle n'affiche que les **actions long terme détenues notées 2★ ou moins** pour lesquelles le robot a écrit `vente.sortieSansPerte`. Quand le filtre est actif, un tableau « 🛟 Sortie sans perte » s'affiche en tête de liste : ligne, point mort net (PRU frais d'achat inclus + 0,35 % de frais de vente − dividendes perçus), écart au cours, chance de le toucher en 12 mois, action (« ordre à X € » en rouge si la ligne est en perte, « garder l'ordre » en vert sinon). Chaque vignette concernée porte aussi une ligne « 🛟 Point mort … ». Rien n'est passé d'office.
+
 ## Bouton « Vente peu probable » (14/12/2026, v221)
 
 Nouvelle carte de filtre dans la rangée des signaux, juste après « Achat 3e ordre (essai) » (demande de Rulio12) : elle n'affiche que les **lignes détenues dont la chance de vente à 12 mois est en rouge** (moins de 35 %, `vente.chance12.couleur === "rouge"` calculé par le robot). Couleur rouge #d73027, comme le texte « ● Vente … % de chance en 12 mois ». Clé `lowsell`. Le 14/12 : 7 lignes (Precia, Crédit Agricole, ABC arbitrage, LDC, Coface, Fountaine Pajot, Maurel & Prom).
