@@ -21,3 +21,4 @@ de chance en 12 mois
 Détention moyenne
 const blocAchat=
 function venteTxt(
+Vente peu probable
