@@ -13,6 +13,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## Ordre qui expire bientôt (15/12/2026, v223)
+
+Sous « ● Vente … % de chance en 12 mois », une ligne orange « ⏳ ordre jusqu'au 24/12/26 : 38 % de chance d'ici là » quand l'ordre de vente (`vente.ordre.validite`) expire dans 90 jours ou moins (rouge la veille, « ordre expiré le … : à relancer » après). Chance calculée par le robot (`vente.ordre.chanceAvantExpiration`), qui envoie aussi une notification la veille et le lendemain. Fonction `expTxt`. Dans le tableau « 🛟 Sortie sans perte », un ordre choisi par Rulio12 au-dessus du point mort (`vente.ordre.choixSortie`) apparaît « ordre en place ».
+
 ## Case « Note dégradée » : sortie sans perte (14/12/2026, v222)
 
 Carte de filtre « Note dégradée » (clé `degr`) après « Vente peu probable » (demande de Rulio12 : vérifier la stratégie quand une note est dégradée, sans perdre d'argent). Elle n'affiche que les **actions long terme détenues notées 2★ ou moins** pour lesquelles le robot a écrit `vente.sortieSansPerte`. Quand le filtre est actif, un tableau « 🛟 Sortie sans perte » s'affiche en tête de liste : ligne, point mort net (PRU frais d'achat inclus + 0,35 % de frais de vente − dividendes perçus), écart au cours, chance de le toucher en 12 mois, action selon la règle du robot (`SORTIE_NOTE`, proposée « hybride +5 % » : « ordre à X € » au point mort si la ligne est en perte, « ordre à X € » à +5 % net ou « vendre au cours » si elle est au-dessus ; « garder l'ordre » en vert avec la règle « hybride »). Chaque vignette concernée porte aussi une ligne « 🛟 Point mort … ». Rien n'est passé d'office.

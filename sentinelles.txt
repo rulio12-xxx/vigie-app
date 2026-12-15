@@ -23,3 +23,4 @@ const blocAchat=
 function venteTxt(
 Vente peu probable
 Sortie sans perte
+const expTxt=
