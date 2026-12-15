@@ -13,6 +13,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## Filtre PER publié jusqu'à 10,5 (15/12/2026, v224)
+
+Le plafond du filtre d'achat passe de 10 à 10,5 (décision de Rulio12 : les PER ne sont pas précis au jour près). Le robot (`appliquer.PER_MAX`) décide ; l'appli ne change que ses textes (légende du filtre, info-bulle du PER comptable). La porte de Lynch couvre maintenant 10,5 à 15.
+
 ## Ordre qui expire bientôt (15/12/2026, v223)
 
 Sous « ● Vente … % de chance en 12 mois », une ligne orange « ⏳ ordre jusqu'au 24/12/26 : 38 % de chance d'ici là » quand l'ordre de vente (`vente.ordre.validite`) expire dans 90 jours ou moins (rouge la veille, « ordre expiré le … : à relancer » après). Chance calculée par le robot (`vente.ordre.chanceAvantExpiration`), qui envoie aussi une notification la veille et le lendemain. Fonction `expTxt`. Dans le tableau « 🛟 Sortie sans perte », un ordre choisi par Rulio12 au-dessus du point mort (`vente.ordre.choixSortie`) apparaît « ordre en place ».
