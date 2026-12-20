@@ -13,6 +13,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## Ordre de vente des ETF du CTO dans les commentaires (20/12/2026, v225)
+
+Demande de Rulio12 (« Applique aux commentaires cto ») : chaque ligne du CTO détenue qui a un ordre de vente (`vente.ordre`) affiche dans ses commentaires 💬 « 🎯 Vente N parts à X € jusqu'au … · gain net ≈ … · puis … » (`ordreCtoTxt`). Gain net = PRU frais d'achat compris, courtage de vente 0,35 %, avant impôt. Le robot calcule aussi la chance de vente à 12 mois de ces ETF (ligne verte/orange/rouge sous le PRU). Au 20/12 : CHIP 105 €, Franklin Asia 40 €, Franklin China 27,20 €, REMX 10,50 €. Si l'ordre porte `alerteMontee` (CHIP), le commentaire ajoute « 🔔 alerte si +10 % en 5 séances ou à 5 % du prix ».
+
 ## Filtre PER publié jusqu'à 10,5 (15/12/2026, v224)
 
 Le plafond du filtre d'achat passe de 10 à 10,5 (décision de Rulio12 : les PER ne sont pas précis au jour près). Le robot (`appliquer.PER_MAX`) décide ; l'appli ne change que ses textes (légende du filtre, info-bulle du PER comptable). La porte de Lynch couvre maintenant 10,5 à 15.

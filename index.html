@@ -531,7 +531,14 @@ function venteTxt(l){ // prix de vente et gain net en texte dans les commentaire
     else{const pc=prix/pru-1;gn=` · ${pc>=0?"+":"−"}${g(Math.abs(pc*100).toFixed(1))} % sur le PRU`;}}
   const t=`PRU ${pru>0?eur(pru):"inconnu"} (frais d'achat compris quand ils sont connus)${fr?`, frais de vente ${eur(fr)} déduits`:""}. Source : journal des transactions (avis Fortuneo ou saisie).`;
   return `<span class="nw" style="font-weight:600" title="${esc(t)}">💰 ${l.vendu||!(n(l.qte)>0)?"Vendue":"Vente partielle"} ${eur(prix)}${d?" le "+fdate(d):""}${qt}${gn}</span>`;}
-function memo(l){const t=String(l.note||"");const m=[...t.matchAll(/"([^"\n]+)"|“([^”\n]+)”/g)].map(x=>(x[1]||x[2]).trim()).filter(Boolean).map(esc);const v=venteTxt(l);if(v)m.unshift(v);return m.length?`<div class="hq memo">💬 ${m.join(" · ")}</div>`:"";}
+// ordre de vente des ETF du CTO dans les commentaires (20/12/2026, Rulio12 : « Applique aux commentaires cto ») : prix, quantité,
+// validité, gain net estimé (PRU frais d'achat compris, courtage de vente 0,35 %) et réinvestissement prévu (vente.puis)
+function ordreCtoTxt(l){const o=l.vente?.ordre;if(l.env!=="CTO"||l.vendu||!(n(l.qte)>0)||!o||!(n(o.prix)>0))return "";
+  const q=n(o.qte)||n(l.qte),px=+o.prix,pru=n(l.pru),g=v=>String(v).replace(".",",");let gn="";
+  if(pru>0){const v=px*q*(1-0.0035)-pru*q,pc=v/(pru*q);gn=` · gain net ≈ ${v>=0?"+":"−"}${eur(Math.abs(v))} (${pc>=0?"+":"−"}${g(Math.abs(pc*100).toFixed(1))} %)`;}
+  const am=o.alerteMontee,al=am?` · 🔔 alerte si +${Math.round((n(am.pct)||0.1)*100)} % en ${n(am.seances)||5} séances ou à ${Math.round((n(am.proche)||0.05)*100)} % du prix`:"";const pu=l.vente?.puis?` · puis ${esc(String(l.vente.puis).split(" : ")[0])}`:"";
+  return `<span style="font-weight:600" title="${esc(`Ordre de vente à cours limité${o.date?` noté le ${fdate(o.date)}`:""}. Gain net estimé : PRU frais d'achat compris, courtage de vente 0,35 % (tarif Euronext ; une ligne cotée ailleurs peut coûter plus), avant impôt.${o.note?" "+o.note:""}`)}">🎯 Vente ${g(+q.toFixed(4))} part${q>1?"s":""} à ${eur(px)}${o.validite?` jusqu'au ${fdate(o.validite)}`:""}${gn}${pu}${al}</span>`;}
+function memo(l){const t=String(l.note||"");const m=[...t.matchAll(/"([^"\n]+)"|“([^”\n]+)”/g)].map(x=>(x[1]||x[2]).trim()).filter(Boolean).map(esc);const v=venteTxt(l);if(v)m.unshift(v);const oc=ordreCtoTxt(l);if(oc)m.unshift(oc);return m.length?`<div class="hq memo">💬 ${m.join(" · ")}</div>`:"";}
 function stars(l){
   const s=n(l.higgons?.note); if(s==null||s<1) return "";
   const k=Math.min(5,Math.round(s));
