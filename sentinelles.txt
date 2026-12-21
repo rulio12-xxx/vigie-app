@@ -25,3 +25,4 @@ Vente peu probable
 Sortie sans perte
 const expTxt=
 function ordreCtoTxt(
+Recherche de creux
