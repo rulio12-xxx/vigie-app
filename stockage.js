@@ -192,6 +192,47 @@
       fin("relevé trop long : réessaie la synchronisation dans quelques minutes");
     } catch (e) { fin(`relevé impossible (${e.message})`); }
   }
+  // Recherche de creux (21/12/2026, demande de Rulio12 : « un bouton pour faire une recherche ») : lance le workflow
+  // recherche_creux.yml (serveurs GitHub, sans IA) avec la valeur tapée et un numéro de demande, attend la fin, puis lit
+  // le résultat dans donnees/recherches/creux.json (20 dernières recherches). Même jeton que « Rafraîchir les cours ».
+  const urlRech = c => `https://api.github.com/repos/${c.owner}/${c.repo}/contents/donnees/recherches/creux.json?ref=${c.branch}`;
+  async function lireRecherches() {
+    const c = cfg(); if (!c) throw new Error("non connecté");
+    const r = await fetch(urlRech(c), { headers: { ...entetes(c), Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+    if (r.status === 404) return { resultats: [] };
+    if (!r.ok) throw new Error(`GitHub ${r.status}`);
+    return r.json();
+  }
+  async function rechercheCreux(valeur, suivi) {
+    const c = cfg(); if (!c) throw new Error("non connecté");
+    if (!navigator.onLine) throw new Error("hors ligne");
+    const demande = "app-" + Date.now().toString(36), depart = Date.now() - 5000, t0 = Date.now();
+    const api = `https://api.github.com/repos/${c.owner}/${c.repo}/actions/workflows/recherche_creux.yml`;
+    const r = await fetch(`${api}/dispatches`, { method: "POST", headers: { ...entetes(c), "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: c.branch, inputs: { valeur, demande } }) });
+    if (r.status === 403) throw new Error("jeton sans droit « Actions : read and write »");
+    if (!r.ok) throw new Error(`GitHub ${r.status}`);
+    let fini = 0;
+    for (let i = 0; i < 75; i++) {            // jusqu'à 5 min, toutes les 4 s
+      await new Promise(ok => setTimeout(ok, 4000));
+      const s = Math.round((Date.now() - t0) / 1000);
+      suivi?.(`recherche en cours… ${s} s (environ 1 min)`, Math.min(95, s / 70 * 100));
+      if (s >= 20) { try { const x = ((await lireRecherches()).resultats || []).find(x => x.demande === demande); if (x) return x; } catch (_) {} }
+      if (i % 3 === 2) {
+        try {
+          const q = await fetch(`${api}/runs?event=workflow_dispatch&per_page=3`, { headers: entetes(c), cache: "no-store" });
+          const run = q.ok ? ((await q.json()).workflow_runs || []).find(x => Date.parse(x.created_at) >= depart) : null;
+          if (run && run.status === "completed") {
+            if (run.conclusion !== "success") throw new Error(`recherche en échec (${run.conclusion})`);
+            if (++fini > 4) throw new Error("recherche terminée mais résultat introuvable : rouvre la fenêtre dans une minute");
+          }
+        } catch (e) { if (/échec|introuvable/.test(e.message)) throw e; }
+      }
+    }
+    throw new Error("recherche trop longue : rouvre la fenêtre dans quelques minutes");
+  }
+  window.vigieRechercheCreux = (v, suivi) => rechercheCreux(v, suivi);
+  window.vigieLireRecherches = () => lireRecherches();
   window.vigieRelever = () => relever();
   window.vigieDeconnexion = () => { if (confirm("Oublier le jeton et les données sur cet appareil ?")) { localStorage.removeItem(CFG); localStorage.removeItem(CACHE); location.reload(); } };
   window.vigieSynchro = () => synchro();

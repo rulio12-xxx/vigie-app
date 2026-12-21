@@ -13,6 +13,9 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## Bouton « 🔎 Recherche de creux » (21/12/2026, v227)
+
+Demande de Rulio12 (« un bouton pour faire une recherche ») : en haut, à côté de « Préparer les ordres ». On tape une valeur suivie ou non (nom, code Yahoo ou ISIN). L'appli lance le workflow `recherche_creux.yml` du dépôt privé (robot GitHub, sans IA, environ 1 minute, même jeton que « Rafraîchir les cours » avec « Actions : read and write »), attend le résultat dans `donnees/recherches/creux.json` puis l'affiche : cours, plus haut/bas 12 mois, supports avec la chance de les toucher d'ici 1 et 3 mois, prix suggéré (support le plus bas qui garde au moins une chance sur deux en 3 mois), note et seuil Vigie (et signal d'achat du jour si la valeur est suivie), analystes, trésorerie des sociétés qui brûlent du cash. Les 20 dernières recherches restent consultables d'un clic. Fonctions `openCreux`, `creuxHtml` (index.html), `rechercheCreux`, `lireRecherches` (stockage.js). Rien n'est modifié dans le portefeuille.
 ## Limite d'achat d'un pari « Paris » (21/12/2026, v226)
 
 Encadré « Paris » : une idée pas encore achetée qui a une limite d'achat (`journal.paris.liste[].achat`, saisie dans `lignes[id].pari.achat`) affiche « Achat à cours limité ≤ X € » sous sa thèse ; l'état « achat possible » (cours ≤ limite, posé par le robot qui notifie une fois « 🛒 PARI ») est en vert comme « sortie atteinte ». Premier usage : Nanobiotix, limite 16,90 €.

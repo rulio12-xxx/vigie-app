@@ -52,6 +52,11 @@ h1{font:800 24px/1 var(--f-display);font-stretch:78%;letter-spacing:.01em;margin
 .oj-f input{font:inherit;width:84px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .oj-st{margin-top:6px;font-size:12px;font-weight:600}.oj-st.ok{color:var(--up)}.oj-st.dbl{color:var(--warn,#b26a00)}
 .oj-row .t-achat{color:var(--buy)}.oj-row .t-vente{color:var(--sell)}.oj-row.fait{opacity:.6}.oj-h{font-weight:700;margin-top:6px}
+/* Recherche de creux (21/12/2026) */
+#rc .nc{color:var(--muted);font-size:12px;line-height:1.4}
+.rc-t{width:100%;border-collapse:collapse;font-size:12.5px}.rc-t th,.rc-t td{padding:4px 3px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.rc-t th:first-child,.rc-t td:first-child,.rc-t td.g{text-align:left}.rc-t td.g{white-space:normal;color:var(--muted);font-size:11.5px}
+.rc-k{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px}.rc-k b{font-weight:600}.rc-s{padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13px;line-height:1.45}
+.rc-f{display:flex;gap:8px}.rc-f input{flex:1;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}.rc-r{font:inherit;font-size:12px;background:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--ink);cursor:pointer;margin:2px 4px 2px 0}
 .oj-x{font:inherit;font-size:11px;background:none;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);cursor:pointer;margin-left:6px}
 .topbar a,.topbar button{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line,#ccc);border-radius:999px;color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;background:var(--surface)}
 .topbar a:active,.topbar button:active{opacity:.7}
@@ -316,7 +321,7 @@ fieldset{border-radius:16px}
 
 
 <div class="wrap">
-  <div class="topbar" id="topbar"><button type="button" id="btnOrdres" class="topbtn" onclick="openOrdres()" title="Ordres à passer aujourd'hui selon les règles, en écartant ceux déjà exécutés, au carnet ou déjà préparés">✅ Préparer les ordres</button><a id="lienCarnet" target="_blank" rel="noopener" hidden>📝 Carnet Fortuneo</a></div>
+  <div class="topbar" id="topbar"><button type="button" id="btnOrdres" class="topbtn" onclick="openOrdres()" title="Ordres à passer aujourd'hui selon les règles, en écartant ceux déjà exécutés, au carnet ou déjà préparés">✅ Préparer les ordres</button><button type="button" id="btnCreux" class="topbtn" onclick="openCreux()" title="Analyse de creux d'achat sur n'importe quelle valeur, suivie ou non (robot GitHub, environ 1 min, sans IA)">🔎 Recherche de creux</button><a id="lienCarnet" target="_blank" rel="noopener" hidden>📝 Carnet Fortuneo</a></div>
   <header>
     <div>
       <div class="hdl"><div><h1>Vigie Patrimoine</h1><div class="sub" id="today"></div></div><div class="hdb"><button type="button" class="btnRelever" id="btnReleverHaut" onclick="vigieRelever()" title="Lance le robot (environ 1 min, sans IA)">↻ Rafraîchir les cours</button></div></div>
@@ -849,6 +854,74 @@ function ordresDuJour(){
   });
   const rg={vente:0,achat:1,arbitrage:2};
   return out.sort((x,y)=>(!!x.st&&x.st!=="recent")-(!!y.st&&y.st!=="recent")||rg[x.sens]-rg[y.sens]||String(x.nom).localeCompare(y.nom,"fr"));
+}
+/* ---- Recherche de creux (21/12/2026, demande de Rulio12 : « un bouton pour faire une recherche ») : on tape une valeur, suivie ou
+   non (nom, code Yahoo ou ISIN) ; le robot GitHub (recherche_creux.yml → scripts/recherche_creux.py, sans IA) calcule cours, plus
+   haut/bas 12 mois, supports, chance de toucher chaque prix à 1 et 3 mois, note et seuil Vigie, analystes, trésorerie ; résultat
+   gardé dans donnees/recherches/creux.json (20 dernières recherches) et affiché ici. Ne modifie pas le portefeuille. ---- */
+let rcListe=[];
+function openCreux(){
+  const noms=[...new Set(lines.filter(l=>!l.masque&&/^(Actions|ETF)/.test(l.type||"Actions")).map(l=>l.nom).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
+  $("#sheetHost").innerHTML=`<div class="scrim" id="scrim"><div class="sheet" id="rc">
+    <h2>Recherche de creux</h2>
+    <p class="nc" style="margin:0;line-height:1.45">Tape une valeur, suivie ou non : nom, code Yahoo (ex. NANO.PA) ou ISIN. Le robot GitHub cherche les supports et la chance de toucher chaque prix d'ici 1 et 3 mois (environ 1 minute, sans IA). Rien n'est modifié dans Vigie.</p>
+    <form class="rc-f" id="rc-form"><input id="rc-v" list="rc-dl" placeholder="ex. Nanobiotix" autocomplete="off" required><datalist id="rc-dl">${noms.map(x=>`<option value="${esc(x)}">`).join("")}</datalist><button class="btn primary" type="submit" id="rc-go">Chercher</button></form>
+    <div class="nc" id="rc-etat"></div>
+    <div id="rc-res"></div>
+    <div id="rc-hist"></div>
+    <div class="actions" style="display:flex;justify-content:flex-end"><button class="btn" type="button" id="rc-close">Fermer</button></div></div></div>`;
+  $("#scrim").addEventListener("click",e=>{if(e.target.id==="scrim")$("#sheetHost").innerHTML="";});
+  $("#rc-close").onclick=()=>{$("#sheetHost").innerHTML="";};
+  const histo=()=>{const h=$("#rc-hist");if(!h)return;h.innerHTML=rcListe.length?`<div class="oj-h">Recherches récentes</div>${rcListe.map((x,i)=>`<button type="button" class="rc-r" data-i="${i}">${esc(x.nom||x.question)} · ${esc((x.date||"").slice(8,10)+"/"+(x.date||"").slice(5,7)+" "+(x.date||"").slice(11))}${x.ok?"":" ⚠"}</button>`).join("")}`:"";
+    h.querySelectorAll(".rc-r").forEach(b=>b.onclick=()=>{$("#rc-res").innerHTML=creuxHtml(rcListe[+b.dataset.i]);$("#rc-res").scrollIntoView({behavior:"smooth",block:"start"});});};
+  if(window.vigieLireRecherches)window.vigieLireRecherches().then(j=>{rcListe=j.resultats||[];histo();}).catch(()=>{});
+  $("#rc-form").addEventListener("submit",async e=>{e.preventDefault();
+    const v=$("#rc-v").value.trim();if(!v)return;
+    if(!window.vigieRechercheCreux){$("#rc-etat").textContent="Recherche indisponible : appli non connectée à GitHub.";return;}
+    const go=$("#rc-go");go.disabled=true;$("#rc-res").innerHTML="";$("#rc-etat").textContent="Lancement du robot…";
+    try{const x=await window.vigieRechercheCreux(v,(t)=>{const el=$("#rc-etat");if(el)el.textContent=t;});
+      if(!$("#rc"))return;
+      rcListe=[x,...rcListe.filter(y=>y.demande!==x.demande)].slice(0,20);
+      $("#rc-etat").textContent="";$("#rc-res").innerHTML=creuxHtml(x);histo();}
+    catch(err){const el=$("#rc-etat");if(el)el.textContent="Recherche impossible : "+err.message;}
+    finally{if($("#rc-go"))go.disabled=false;}});
+  setTimeout(()=>$("#rc-v")?.focus(),50);
+}
+function creuxHtml(x){
+  if(!x)return"";
+  if(!x.ok)return`<div class="rc-s">⚠ « ${esc(x.question)} » : ${esc(x.erreur||"erreur inconnue")}</div>`;
+  const dev=x.devise||"EUR", m=(v,d=2)=>v==null?"—":dev==="EUR"?eur(v,d):v.toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d})+" "+dev;
+  const p0=v=>v==null?"—":(v>0?"+":"")+v.toLocaleString("fr-FR",{maximumFractionDigits:1})+" %", pc=v=>v==null?"—":Math.round(v)+" %";
+  const dt=d=>d?d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(2,4):"";
+  const g=x.vigie||{}, a=x.analystes||{}, t=x.tresorerie, s=x.suggestion;
+  const l=g.id?lines.find(y=>y.id===g.id):null;
+  let sig="";
+  if(l){try{const b=evaluate(l).rules.find(r=>r.k==="buy");sig=b?`<b>${esc(b.tag)}</b> · ${b.txt}`:"aucun signal d'achat des règles aujourd'hui";}catch{}}
+  const av=a.avis&&Object.keys(a.avis).length?Object.entries({strongBuy:"achat fort",buy:"achat",hold:"conserver",sell:"vente",strongSell:"vente forte"}).filter(([k])=>a.avis[k]).map(([k,v])=>`${a.avis[k]} ${v}`).join(", "):"";
+  const lignes=(x.niveaux||[]).map(v=>`<tr><td>${m(v.prix)}</td><td>${p0(v.ecart)}</td><td>${pc(v.chance1m)}</td><td>${pc(v.chance3m)}</td><td>${pc(v.histo3m)}</td><td class="g">${esc(v.type)}${v.date?" "+dt(v.date):""}</td></tr>`).join("");
+  return`<div class="oj-h" style="font-size:16px">${esc(x.nom)} <span class="nc">${esc(x.ticker)}${x.place?" · "+esc(x.place):""} · ${g.suivie?"suivie par Vigie":"non suivie"}</span></div>
+  <div class="rc-k">
+    <span>Cours</span><b>${m(x.cours)} <span class="nc">${dt(x.coursDate)}${x.coursHeure?" "+esc(x.coursHeure):""}</span></b>
+    <span>Plus haut 12 mois</span><span>${m(x.plusHaut12?.v)} (${dt(x.plusHaut12?.d)}) · cours ${p0(x.plusHaut12?.ecart)}</span>
+    <span>Plus bas 12 mois</span><span>${m(x.plusBas12?.v)} (${dt(x.plusBas12?.d)}) · cours ${p0(x.plusBas12?.ecart)}</span>
+    <span>Évolution</span><span>1 mois ${p0(x.perf?.["1m"])} · 3 mois ${p0(x.perf?.["3m"])} · 12 mois ${p0(x.perf?.["12m"])}</span>
+    <span>Moyennes</span><span>MM20 ${m(x.mm?.[20])} · MM50 ${m(x.mm?.[50])} · MM200 ${m(x.mm?.[200])}</span>
+    <span>Agitation</span><span>volatilité ${pc(x.vol60)}/an (60 séances), ${pc(x.vol250)} sur 1 an · RSI ${x.rsi14??"—"}</span>
+    <span>Fourchette probable</span><span>1 mois ${m(x.fourchette?.["1m"]?.[0])} à ${m(x.fourchette?.["1m"]?.[1])} · 3 mois ${m(x.fourchette?.["3m"]?.[0])} à ${m(x.fourchette?.["3m"]?.[1])} <span class="nc">(2 chances sur 3)</span></span>
+  </div>
+  <div class="rc-s">${s?`👉 <b>Prix suggéré : ${m(s.prix)}</b> (${esc(s.type)}${s.date?" du "+dt(s.date):""}, ${p0((s.prix/x.cours-1)*100)}) : chance d'y être touché ≈ <b>${pc(s.chance1m)}</b> d'ici 1 mois, <b>${pc(s.chance3m)}</b> d'ici 3 mois. <span class="nc">C'est le support le plus bas qui garde au moins une chance sur deux d'être touché en 3 mois.</span>`:"Aucun support sous le cours avec au moins une chance sur deux d'être touché en 3 mois : pas de creux proche à viser."}</div>
+  ${lignes?`<table class="rc-t"><tr><th>Prix</th><th>Écart</th><th>1 mois</th><th>3 mois</th><th>Passé 3 m</th><th style="text-align:left">Repère</th></tr>${lignes}</table>
+  <div class="nc">1 mois / 3 mois : chance que le cours touche ce prix (hasard sans tendance, agitation des 60 dernières séances). Passé 3 m : part des jours des 5 dernières années suivis d'une baisse au moins aussi forte en 3 mois.</div>`:""}
+  <div class="rc-k">
+    <span>Vigie</span><span>${g.note!=null?`${g.note}★`:"note ?"}${g.per!=null?` · PER ${String(g.per).replace(".",",")}${g.perBase?" ("+esc(g.perBase)+")":""}`:" · PER non calculable (pertes)"}${g.valeurH!=null?` · valeur H ${m(g.valeurH)}`:""}${g.seuil!=null?` · seuil d'achat <b>${eur(g.seuil)}</b>`:""}${g.erreurNote?` <span class="nc">(${esc(g.erreurNote)})</span>`:""}</span>
+    ${l?`<span>Signal du jour</span><span>${sig}</span>`:""}
+    ${g.qte?`<span>Détenu</span><span>${g.qte} titre(s) à ${eur(g.pru)} (${esc(g.env||"")})</span>`:""}
+    <span>Analystes</span><span>${a.cible!=null?`objectif ${m(a.cible)} (${a.nb||"?"} analyste${a.nb>1?"s":""}, ${p0(a.potentiel)})`:"aucun objectif"}${av?` · ${esc(av)}`:""}</span>
+    ${t?`<span>Trésorerie</span><span>${t.tresorerie!=null?`${t.tresorerie.toLocaleString("fr-FR")} M ${esc(t.devise)}`:"?"}${t.consommation?` · consomme ${t.consommation.toLocaleString("fr-FR")} M/an au rythme de ${esc(t.anneeFcf||"")} → <b>≈ ${String(t.annees).replace(".",",")} an${t.annees>=2?"s":""}</b> de financement`:""}</span>`:""}
+    ${x.prochainsResultats?`<span>Prochains résultats</span><span>${dt(x.prochainsResultats)}</span>`:""}
+    <span>Échanges</span><span>${x.volumeEuros!=null?Math.round(x.volumeEuros).toLocaleString("fr-FR")+" € par jour en moyenne":"—"}${x.activite?` · ${esc(x.activite)}`:""}</span>
+  </div>
+  <div class="nc">Recherche du ${esc(x.date||"")} · robot GitHub, données Yahoo, sans IA.</div>`;
 }
 function openOrdres(){
   $("#sheetHost").innerHTML=`<div class="scrim" id="scrim"><div class="sheet" id="oj"></div></div>`;
