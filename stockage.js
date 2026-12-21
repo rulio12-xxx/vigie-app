@@ -231,6 +231,77 @@
     }
     throw new Error("recherche trop longue : rouvre la fenêtre dans quelques minutes");
   }
+  // Recherche de titres (21/12/2026, Rulio12 : « Je parle de recherche de titres ») : même principe que la recherche de creux,
+  // workflow recherche_titres.yml (critères en JSON) → donnees/recherches/titres.json (10 dernières recherches).
+  // « Suivre » lance ajouter.yml pour UNE valeur, seulement sur clic ; le robot la note ensuite comme les autres lignes.
+  const urlTitres = c => `https://api.github.com/repos/${c.owner}/${c.repo}/contents/donnees/recherches/titres.json?ref=${c.branch}`;
+  async function lireTitres() {
+    const c = cfg(); if (!c) throw new Error("non connecté");
+    const r = await fetch(urlTitres(c), { headers: { ...entetes(c), Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+    if (r.status === 404) return { resultats: [] };
+    if (!r.ok) throw new Error(`GitHub ${r.status}`);
+    return r.json();
+  }
+  async function lancerWorkflow(c, fichier, inputs) {
+    const api = `https://api.github.com/repos/${c.owner}/${c.repo}/actions/workflows/${fichier}`;
+    const r = await fetch(`${api}/dispatches`, { method: "POST", headers: { ...entetes(c), "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: c.branch, inputs }) });
+    if (r.status === 403) throw new Error("jeton sans droit « Actions : read and write »");
+    if (!r.ok) throw new Error(`GitHub ${r.status}`);
+    return api;
+  }
+  async function dernierRun(c, api, depart) {
+    const q = await fetch(`${api}/runs?event=workflow_dispatch&per_page=3`, { headers: entetes(c), cache: "no-store" });
+    return q.ok ? ((await q.json()).workflow_runs || []).find(x => Date.parse(x.created_at) >= depart) : null;
+  }
+  async function rechercheTitres(criteres, suivi) {
+    const c = cfg(); if (!c) throw new Error("non connecté");
+    if (!navigator.onLine) throw new Error("hors ligne");
+    const demande = "app-" + Date.now().toString(36), depart = Date.now() - 5000, t0 = Date.now();
+    const api = await lancerWorkflow(c, "recherche_titres.yml", { criteres: JSON.stringify(criteres), demande });
+    const nb = criteres.liste ? String(criteres.liste).split(/[,;\n]+/).filter(x => x.trim()).length : (+criteres.nb || 40);
+    const attendu = 40 + nb * 3.5;  // ≈ 3 à 4 s par valeur notée
+    let fini = 0;
+    for (let i = 0; i < 240; i++) {           // jusqu'à 16 min, toutes les 4 s
+      await new Promise(ok => setTimeout(ok, 4000));
+      const s = Math.round((Date.now() - t0) / 1000);
+      suivi?.(`recherche en cours… ${s} s (environ ${Math.max(1, Math.round(attendu / 60))} min)`, Math.min(95, s / attendu * 100));
+      if (s >= 30 && i % 2) { try { const x = ((await lireTitres()).resultats || []).find(x => x.demande === demande); if (x) return x; } catch (_) {} }
+      if (i % 4 === 3) {
+        try {
+          const run = await dernierRun(c, api, depart);
+          if (run && run.status === "completed") {
+            if (run.conclusion !== "success") throw new Error(`recherche en échec (${run.conclusion})`);
+            if (++fini > 4) throw new Error("recherche terminée mais résultat introuvable : rouvre la fenêtre dans une minute");
+          }
+        } catch (e) { if (/échec|introuvable/.test(e.message)) throw e; }
+      }
+    }
+    throw new Error("recherche trop longue : rouvre la fenêtre dans quelques minutes");
+  }
+  async function suivreValeur(v, suivi) {
+    const c = cfg(); if (!c) throw new Error("non connecté");
+    if (!navigator.onLine) throw new Error("hors ligne");
+    const nom = String(v.nom || v.ticker).replace(/[:\s]+/g, "_");
+    const depart = Date.now() - 5000, t0 = Date.now();
+    const api = await lancerWorkflow(c, "ajouter.yml", { valeurs: `${v.id}:${v.ticker}:${v.isin || ""}:${nom}` });
+    for (let i = 0; i < 60; i++) {            // jusqu'à 4 min
+      await new Promise(ok => setTimeout(ok, 4000));
+      suivi?.(`ajout en cours… ${Math.round((Date.now() - t0) / 1000)} s`);
+      try {
+        const run = await dernierRun(c, api, depart);
+        if (run && run.status === "completed") {
+          if (run.conclusion !== "success") throw new Error(`ajout en échec (${run.conclusion})`);
+          try { await synchro(); } catch (_) {}
+          return true;
+        }
+      } catch (e) { if (/échec/.test(e.message)) throw e; }
+    }
+    throw new Error("ajout trop long : regarde dans quelques minutes si la valeur apparaît");
+  }
+  window.vigieRechercheTitres = (k, suivi) => rechercheTitres(k, suivi);
+  window.vigieLireTitres = () => lireTitres();
+  window.vigieSuivreValeur = (v, suivi) => suivreValeur(v, suivi);
   window.vigieRechercheCreux = (v, suivi) => rechercheCreux(v, suivi);
   window.vigieLireRecherches = () => lireRecherches();
   window.vigieRelever = () => relever();
