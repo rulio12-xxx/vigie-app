@@ -56,6 +56,8 @@ h1{font:800 24px/1 var(--f-display);font-stretch:78%;letter-spacing:.01em;margin
 #rc .nc{color:var(--muted);font-size:12px;line-height:1.4}
 .rc-t{width:100%;border-collapse:collapse;font-size:12.5px}.rc-t th,.rc-t td{padding:4px 3px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.rc-t th:first-child,.rc-t td:first-child,.rc-t td.g{text-align:left}.rc-t td.g{white-space:normal;color:var(--muted);font-size:11.5px}
 .rc-k{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px}.rc-k b{font-weight:600}.rc-s{padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13px;line-height:1.45}
+.rt-g{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:13px}.rt-g select,.rt-g input[type=text],.rt-g textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}.rt-g textarea{min-height:48px;resize:vertical}.rt-g label.ck{grid-column:1/-1;display:flex;flex-direction:row;gap:8px;align-items:center;font-size:13px;color:var(--ink);text-align:left}.rt-g label.ck input{width:auto;flex:none;margin:0}.rt-g label.ck span{flex:1}
+.rt-v{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:12.5px;line-height:1.45;display:flex;flex-direction:column;gap:2px}.rt-v .t{font-size:14px;font-weight:600}.rt-v .st{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;margin-left:6px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}.rt-v .st.ok{color:var(--up);border-color:var(--up)}.rt-v .cr{color:var(--muted);font-size:11.5px}.rt-v .ok{color:var(--up)}.rt-v .ko{color:var(--down)}.rt-v .act{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:4px}
 .rc-f{display:flex;gap:8px}.rc-f input{flex:1;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}.rc-r{font:inherit;font-size:12px;background:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--ink);cursor:pointer;margin:2px 4px 2px 0}
 .oj-x{font:inherit;font-size:11px;background:none;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);cursor:pointer;margin-left:6px}
 .topbar a,.topbar button{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line,#ccc);border-radius:999px;color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;background:var(--surface)}
@@ -321,7 +323,7 @@ fieldset{border-radius:16px}
 
 
 <div class="wrap">
-  <div class="topbar" id="topbar"><button type="button" id="btnOrdres" class="topbtn" onclick="openOrdres()" title="Ordres à passer aujourd'hui selon les règles, en écartant ceux déjà exécutés, au carnet ou déjà préparés">✅ Préparer les ordres</button><button type="button" id="btnCreux" class="topbtn" onclick="openCreux()" title="Analyse de creux d'achat sur n'importe quelle valeur, suivie ou non (robot GitHub, environ 1 min, sans IA)">🔎 Recherche de creux</button><a id="lienCarnet" target="_blank" rel="noopener" hidden>📝 Carnet Fortuneo</a></div>
+  <div class="topbar" id="topbar"><button type="button" id="btnOrdres" class="topbtn" onclick="openOrdres()" title="Ordres à passer aujourd'hui selon les règles, en écartant ceux déjà exécutés, au carnet ou déjà préparés">✅ Préparer les ordres</button><button type="button" id="btnCreux" class="topbtn" onclick="openCreux()" title="Analyse de creux d'achat sur n'importe quelle valeur, suivie ou non (robot GitHub, environ 1 min, sans IA)">🔎 Recherche de creux</button><button type="button" id="btnTitres" class="topbtn" onclick="openTitres()" title="Chercher de nouvelles idées d'achat (place, taille, secteur, étoiles, PER) notées avec la grille Vigie (robot GitHub, 1 à 2 min, sans IA)">🧭 Recherche de titres</button><a id="lienCarnet" target="_blank" rel="noopener" hidden>📝 Carnet Fortuneo</a></div>
   <header>
     <div>
       <div class="hdl"><div><h1>Vigie Patrimoine</h1><div class="sub" id="today"></div></div><div class="hdb"><button type="button" class="btnRelever" id="btnReleverHaut" onclick="vigieRelever()" title="Lance le robot (environ 1 min, sans IA)">↻ Rafraîchir les cours</button></div></div>
@@ -922,6 +924,84 @@ function creuxHtml(x){
     <span>Échanges</span><span>${x.volumeEuros!=null?Math.round(x.volumeEuros).toLocaleString("fr-FR")+" € par jour en moyenne":"—"}${x.activite?` · ${esc(x.activite)}`:""}</span>
   </div>
   <div class="nc">Recherche du ${esc(x.date||"")} · robot GitHub, données Yahoo, sans IA.</div>`;
+}
+/* ---- Recherche de titres (21/12/2026, Rulio12 : « Je parle de recherche de titres ») : chercher de NOUVELLES idées d'achat
+   comme les recherches faites jusqu'ici à la main (crible PER, hausses/baisses, thèmes, SBF 120). On choisit place, taille,
+   secteur, ordre, étoiles, PER, filtre PER, non suivies (ou une liste de valeurs) ; le robot GitHub (recherche_titres.yml →
+   scripts/recherche_titres.py, sans IA) note les valeurs avec la grille Vigie ; résultat dans donnees/recherches/titres.json
+   (10 dernières recherches). « Suivre » ajoute UNE valeur au suivi (ajouter.yml), seulement sur clic. ---- */
+let rtListe=[];
+const RT_SECT={Technology:"Technologie",Industrials:"Industrie",Healthcare:"Santé","Financial Services":"Finance","Consumer Cyclical":"Consommation cyclique","Consumer Defensive":"Consommation de base",Energy:"Énergie","Basic Materials":"Matériaux","Communication Services":"Médias et télécoms","Real Estate":"Immobilier",Utilities:"Services aux collectivités"};
+function openTitres(){
+  const sel=(id,o,d)=>`<select id="${id}">${o.map(([v,t])=>`<option value="${esc(v)}"${v===d?" selected":""}>${esc(t)}</option>`).join("")}</select>`;
+  $("#sheetHost").innerHTML=`<div class="scrim" id="scrim"><div class="sheet" id="rt">
+    <h2>Recherche de titres</h2>
+    <p class="nc" style="margin:0;line-height:1.45">Cherche de nouvelles idées d'achat et les note avec la grille Vigie : étoiles, PER, seuil d'achat, analystes. Robot GitHub, 1 à 2 minutes, sans IA. Rien n'est ajouté au suivi tant que tu ne cliques pas « Suivre ».</p>
+    <form id="rt-form" class="rt-g">
+      <span>Place</span>${sel("rt-place",[["PAR","Paris (Euronext et Growth)"],["AMS","Amsterdam"],["BRU","Bruxelles"],["TOUT","Paris, Amsterdam et Bruxelles"]],"PAR")}
+      <span>Taille</span>${sel("rt-taille",[["toutes","Toutes (plus de 50 M€)"],["grandes","Grandes (plus de 2 Md€, proche du SBF 120)"],["moyennes","Moyennes (300 M€ à 2 Md€)"],["petites","Petites (50 à 300 M€)"]],"toutes")}
+      <span>Secteur</span>${sel("rt-sect",[["","Tous"],...Object.entries(RT_SECT)],"")}
+      <span>Noter d'abord</span>${sel("rt-tri",[["capi","les plus grosses"],["per","le PER le plus bas"],["loin","les plus loin de leur plus haut 12 mois"],["baisse","les plus fortes baisses du jour"],["hausse","les plus fortes hausses du jour"]],"capi")}
+      <span>Nombre noté</span>${sel("rt-nb",[["30","30 valeurs"],["60","60 valeurs"],["100","100 valeurs"],["150","150 valeurs"]],"60")}
+      <span>Étoiles minimum</span>${sel("rt-et",[0,1,2,3,4,5].map(i=>[String(i),i?`${i}★ ou plus`:"toutes"]),"2")}
+      <span>PER maximum</span><input type="text" id="rt-per" inputmode="decimal" placeholder="facultatif, ex. 12">
+      <label class="ck"><input type="checkbox" id="rt-filtre"><span>Seulement dans le filtre PER d'achat (PER publié 6,5 à 10,5, ou porte de Lynch)</span></label>
+      <label class="ck"><input type="checkbox" id="rt-new" checked><span>Seulement les valeurs non suivies</span></label>
+      <span>Ou une liste</span><textarea id="rt-liste" placeholder="facultatif : noms, codes ou ISIN séparés par des virgules (remplace place, taille et secteur)"></textarea>
+      <span></span><button class="btn primary" type="submit" id="rt-go">Chercher</button>
+    </form>
+    <div class="nc" id="rt-etat"></div>
+    <div id="rt-res" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div id="rt-hist"></div>
+    <div class="actions" style="display:flex;justify-content:flex-end"><button class="btn" type="button" id="rt-close">Fermer</button></div></div></div>`;
+  $("#scrim").addEventListener("click",e=>{if(e.target.id==="scrim")$("#sheetHost").innerHTML="";});
+  $("#rt-close").onclick=()=>{$("#sheetHost").innerHTML="";};
+  const montrer=x=>{$("#rt-res").innerHTML=titresHtml(x);brancherSuivre(x);};
+  const histo=()=>{const h=$("#rt-hist");if(!h)return;h.innerHTML=rtListe.length?`<div class="oj-h">Recherches récentes</div>${rtListe.map((x,i)=>`<button type="button" class="rc-r" data-i="${i}" title="${esc(x.resume||"")}">${esc((x.date||"").slice(8,10)+"/"+(x.date||"").slice(5,7)+" "+(x.date||"").slice(11))} · ${x.ok?`${(x.valeurs||[]).length} trouvée${(x.valeurs||[]).length>1?"s":""}`:"⚠"}</button>`).join(" ")}`:"";
+    h.querySelectorAll(".rc-r").forEach(b=>b.onclick=()=>{montrer(rtListe[+b.dataset.i]);$("#rt-res").scrollIntoView({behavior:"smooth",block:"start"});});};
+  if(window.vigieLireTitres)window.vigieLireTitres().then(j=>{rtListe=j.resultats||[];histo();}).catch(()=>{});
+  $("#rt-form").addEventListener("submit",async e=>{e.preventDefault();
+    if(!window.vigieRechercheTitres){$("#rt-etat").textContent="Recherche indisponible : appli non connectée à GitHub.";return;}
+    const k={place:$("#rt-place").value,taille:$("#rt-taille").value,secteur:$("#rt-sect").value,tri:$("#rt-tri").value,nb:+$("#rt-nb").value,
+      etoiles:+$("#rt-et").value,permax:$("#rt-per").value.trim().replace(",",".")||null,filtre:$("#rt-filtre").checked,nouvelles:$("#rt-new").checked,liste:$("#rt-liste").value.trim()};
+    const go=$("#rt-go");go.disabled=true;$("#rt-res").innerHTML="";$("#rt-etat").textContent="Lancement du robot…";
+    try{const x=await window.vigieRechercheTitres(k,(t)=>{const el=$("#rt-etat");if(el)el.textContent=t;});
+      if(!$("#rt"))return;
+      rtListe=[x,...rtListe.filter(y=>y.demande!==x.demande)].slice(0,10);
+      $("#rt-etat").textContent="";montrer(x);histo();$("#rt-res").scrollIntoView({behavior:"smooth",block:"start"});}
+    catch(err){const el=$("#rt-etat");if(el)el.textContent="Recherche impossible : "+err.message;}
+    finally{if($("#rt-go"))go.disabled=false;}});
+}
+function rtSuivie(v){return v.statut==="suivie"||lines.some(l=>l.yahoo===v.ticker);}
+function titresHtml(x){
+  if(!x)return"";
+  if(!x.ok)return`<div class="rc-s">⚠ Recherche impossible : ${esc(x.erreur||"erreur inconnue")}</div>`;
+  const p0=v=>v==null?"—":(v>0?"+":"")+v.toLocaleString("fr-FR",{maximumFractionDigits:1})+" %", f1=v=>v==null?"—":v.toLocaleString("fr-FR",{maximumFractionDigits:1});
+  const c=x.compte||{}, V=x.valeurs||[], E=x.ecartees||[], R=x.erreurs||[];
+  const carte=(v,i)=>{const suiv=rtSuivie(v), regles=v.filtre&&((v.note||0)>=3||v.lynchPeg||v.lynchDiv);
+    const ly=(v.lynchPeg?"★ PEG ":"")+(v.lynchDiv?"★ dividende":"");
+    return`<div class="rt-v"><div><span class="t">${v.note??"?"}★ ${esc(v.nom||v.ticker)}</span> <span class="nc">${esc(v.ticker)}${v.varJour!=null?` · jour ${p0(v.varJour)}`:""}</span><span class="st${suiv?" ok":""}">${esc(suiv?(v.statut==="suivie"?v.statutTxt:"suivie"):v.statutTxt||"non suivie")}</span></div>
+      <div>Cours <b>${eur(v.cours)}</b> · seuil d'achat Vigie <b>${eur(v.seuil)}</b>${v.ecartSeuil!=null?` (${v.ecartSeuil>=0?"cours déjà sous le seuil":p0(v.ecartSeuil)})`:""}${v.valeurH!=null?` · valeur H ${eur(v.valeurH)}`:""}</div>
+      <div>PER ${f1(v.per)}${v.perBase?` (${esc(v.perBase)})`:""} · publié ${f1(v.perPublie)} · filtre PER <span class="${v.filtre?"ok":"ko"}">${v.filtre?"✔":"✘"}</span> <span class="nc">${esc(v.filtreTxt||"")}</span>${ly?` · Lynch <span class="ok">${ly}</span>`:""}</div>
+      <div>Analystes ${v.cible!=null?`${eur(v.cible)} (${v.nbAnalystes||"?"}, ${p0(v.potentiel)})`:"—"}${v.plusHaut12!=null?` · plus haut 12 mois ${eur(v.plusHaut12)}${v.ecartHaut!=null&&v.ecartHaut<0?` (cours ${p0(v.ecartHaut)})`:""}`:""}${v.capiM?` · capi ${Math.round(v.capiM).toLocaleString("fr-FR")} M€`:""}${v.echangeJour?` · ${Math.round(v.echangeJour/1000).toLocaleString("fr-FR")} k€ échangés/jour`:""}</div>
+      <div class="cr">${(v.criteres||[]).map(([k,o])=>`<span class="${o?"ok":"ko"}">${o?"✔":"✘"}</span> ${esc(k)}`).join(" · ")}</div>
+      <div class="act"><span class="nc">${regles?"achat possible par les règles une fois sous le seuil":v.filtre?`note ${v.note}★ sans étoile de Lynch : pari non retenu par les règles`:"hors filtre PER : pas d'achat par les règles"}</span>${suiv?"":`<button class="btn" type="button" data-suivre="${i}">Suivre</button>`}</div></div>`;};
+  return`<div class="rc-s">${esc(x.resume||"")}<br><span class="nc">${c.univers??"?"} valeurs${c.horsSuivies!=null?`, ${c.horsSuivies} hors suivies`:""}${c.apresPreTri!=null?`, ${c.apresPreTri} après le pré-tri sur le PER Yahoo`:""} · ${c.notees??0} notées · <b>${c.retenues??0} retenue${c.retenues>1?"s":""}</b> · ${esc(x.date||"")}</span></div>
+  ${V.length?V.map(carte).join(""):`<div class="nc">Aucune valeur ne passe tes critères parmi celles notées. Essaie plus de valeurs notées, moins d'étoiles ou un autre ordre.</div>`}
+  ${E.length?`<details><summary class="nc">${E.length} valeur${E.length>1?"s":""} notée${E.length>1?"s":""} mais écartée${E.length>1?"s":""} par tes critères</summary><div class="nc" style="line-height:1.5">${E.map(v=>`${v.note??"?"}★ ${esc(v.nom||v.ticker)} <span>(${esc(v.ticker)})</span> : ${esc(v.refus||"")}`).join("<br>")}</div></details>`:""}
+  ${R.length?`<details><summary class="nc">${R.length} non notée${R.length>1?"s":""}</summary><div class="nc" style="line-height:1.5">${R.map(v=>`${esc(v.nom||v.valeur||"")} : ${esc(v.erreur||"introuvable")}`).join("<br>")}</div></details>`:""}
+  <div class="nc">Cours Yahoo non temps réel. Seuil d'achat et note calculés comme à l'ajout d'une valeur (grille Higgons) ; une fois suivie, le robot affine (modulation, creux de marché, filtre PER).</div>`;
+}
+function brancherSuivre(x){
+  document.querySelectorAll("#rt-res [data-suivre]").forEach(b=>b.onclick=async()=>{
+    const v=(x.valeurs||[])[+b.dataset.suivre];if(!v)return;
+    if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent=`Confirmer : suivre ${v.nom}`;b.classList.add("primary");return;}
+    if(!window.vigieSuivreValeur)return;
+    b.disabled=true;const et=document.createElement("span");et.className="nc";b.before(et);
+    try{await window.vigieSuivreValeur({id:v.idPropose||v.ticker.split(".")[0].toLowerCase(),ticker:v.ticker,isin:v.isin,nom:v.nom},t=>{et.textContent=t;});
+      et.textContent="";b.textContent="✔ Suivie (ajoutée au PEA en surveillance)";}
+    catch(err){et.textContent="";b.disabled=false;b.dataset.ok="";b.classList.remove("primary");b.textContent="Suivre";et.textContent="Ajout impossible : "+err.message;}
+  });
 }
 function openOrdres(){
   $("#sheetHost").innerHTML=`<div class="scrim" id="scrim"><div class="sheet" id="oj"></div></div>`;

@@ -26,3 +26,4 @@ Sortie sans perte
 const expTxt=
 function ordreCtoTxt(
 Recherche de creux
+Recherche de titres
