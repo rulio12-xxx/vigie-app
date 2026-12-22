@@ -676,6 +676,8 @@ function liveUrl(l){
   const c=String(l.code||"").trim(); if(!c||c==="FCPE"||/\s/.test(c)) return null;
   const ams=/\.AS$/i.test(c);  // 30/11/2026 : action d'Euronext Amsterdam (Havas, RELX) → préfixe Boursorama 1rA, sans le suffixe Yahoo « .AS »
   if(ams&&typeOf(l)==="Actions") return `https://www.boursorama.com/cours/1rA${encodeURIComponent(c.replace(/\.AS$/i,""))}/`;
+  const bru=/\.BR$/i.test(c);  // 22/12/2026 : action d'Euronext Bruxelles (DEME, EVS, Econocom…) → préfixe Boursorama FF11-, sans « .BR »
+  if(bru&&typeOf(l)==="Actions") return `https://www.boursorama.com/cours/FF11-${encodeURIComponent(c.replace(/\.BR$/i,""))}/`;
   return typeOf(l)==="Actions"?`https://www.boursorama.com/cours/1rP${encodeURIComponent(c)}/`:`https://www.boursorama.com/bourse/trackers/cours/1rT${encodeURIComponent(c)}/`;
 }
 function live(l){
