@@ -1285,14 +1285,7 @@ function render(){
   if(window.caches&&!window.__vigieV)window.__vigieV=caches.keys().then(ks=>{const v=ks.map(k=>+(k.match(/^vigie-app-v(\d+)$/)||[])[1]).filter(x=>x>0);return v.length?"v"+Math.max(...v):"";}).catch(()=>"");
   if(window.__vigieV)window.__vigieV.then(v=>{const t=$("#today");if(v&&t&&!t.textContent.includes(" · v"))t.textContent+=" · "+v;});
   const ev=lines.filter(l=>!l.masque).map(l=>({l,e:evaluate(l)})); // lignes masquées (23/11/2026, ex. Abionyx) : ni affichées ni comptées dans les alertes, mais gardées dans les totaux
-  // au moins une ligne « proche » (07/11/2026) : si aucune n'est sous le seuil de 3 %, la plus proche de son prix d'achat (non détenue)
-  // et la plus proche de son objectif de vente (détenue) sont signalées « La plus proche »
-  {const has=k=>ev.some(x=>x.e.rules.some(r=>r.k===k));
-   const best=(f)=>ev.map(x=>({x,d:f(x.l)})).filter(y=>y.d!=null&&y.d>0).sort((a,b)=>a.d-b.d)[0];
-   if(!has("soonbuy")){const b=best(l=>{const c=n(l.cours),p=n(l.achat?.prixDerive)??n(l.achat?.prix);return n(l.pru)==null&&!(Q(l)>0)&&c!=null&&p&&!blocAchat(l)?(c-p)/p:null;});
-     if(b){b.x.e.rules.push({cls:"p-warn",tag:"La plus proche",k:"soonbuy",rk:2,txt:`Aucune ligne à moins de ${NEAR_BUY*100} % de son prix d'achat : c'est la plus proche (${pct(b.d)} au-dessus)`});b.x.e.rank=Math.min(b.x.e.rank??3,2);}}
-   if(!has("soonsell")){const b=best(l=>{const c=n(l.cours),pr=n(l.pru);if(!(Q(l)>0)||c==null)return null;const o=l.horizon?.type==="court"&&pr?pr*1.2:(n(l.vente?.objectifDerive)??n(l.vente?.objectif));return o?(o-c)/o:null;});
-     if(b){b.x.e.rules.push({cls:"p-warn",tag:"La plus proche",k:"soonsell",rk:2,txt:`Aucune ligne à moins de ${NEAR_PCT*100} % de son objectif : c'est la plus proche (encore ${pct(b.d/(1-b.d))})`});b.x.e.rank=Math.min(b.x.e.rank??3,2);}}}
+  // « proche » = moins de 2 % ou échéance, sans exception (22/12/2026, choix de Rulio12) : plus de ligne « La plus proche » ajoutée d'office quand la liste est vide (règle du 07/11/2026 supprimée)
   const DIVMIN={or:0.06,argent:0.04,bronze:0.02};
   const divOk=l=>{if(!filterDiv)return true;const y=divYield(l);return y!=null&&y>=DIVMIN[filterDiv];};
   const bxN=l=>n(l.baisse?.niveau)||0;

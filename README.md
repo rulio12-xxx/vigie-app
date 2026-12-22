@@ -13,6 +13,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## « Proches » = moins de 2 %, sans exception (22/12/2026, v230)
+
+« Proches de l'achat » et « Proches de la vente » n'ajoutent plus de ligne d'office : il faut être à moins de 2 % du seuil, à 15 jours d'une échéance, ou relever d'une alerte propre à la ligne (attente d'un creux, note dégradée…). Quand il n'y en a aucune, le bouton affiche 0 et aucune vignette n'est colorée. Avant, l'appli ajoutait d'office la ligne la moins éloignée, « La plus proche » (règle du 07/11/2026) : un ETF obligataire à 3,6 % au-dessus de son seuil paraissait proche de l'achat.
+
 ## Lien « cours en direct » des actions belges (22/12/2026, v229)
 
 Signalé par Rulio12 (« Deme groupe, le lien ne marche pas ») : l'appli fabriquait une adresse Boursorama de la Bourse de Paris (`1rPDEME.BR`), qui n'existe pas. Préfixes utilisés par `liveUrl()` : Paris `1rP`, Amsterdam (code en `.AS`) `1rA`, Bruxelles (code en `.BR`) `FF11-`, toujours sans le suffixe Yahoo. Corrige DEME, Ackermans & van Haaren, CMB.TECH, Econocom et EVS, et toute action belge ajoutée ensuite.
@@ -58,7 +62,7 @@ Chaque action vendue (en tout ou en partie) affiche dans sa ligne de commentaire
 
 ## « Proches de l'achat » = achats possibles seulement (09/12/2026, v213)
 
-Une action à moins de 2 % de son seuil n'est plus comptée dans « Proches de l'achat » si elle ne serait de toute façon pas proposée : note 0-2★ sans étoile de Lynch (règle du 08/11/2026) ou hors filtre PER (`achat.horsFiltre`, calculé par le robot dès 2 % au-dessus du seuil). Sa tuile reste « Achat en veille » avec « seuil proche, mais … : ne sera pas proposé à l'achat ». Même exclusion pour « La plus proche ». Fonction `blocAchat()`.
+Une action à moins de 2 % de son seuil n'est plus comptée dans « Proches de l'achat » si elle ne serait de toute façon pas proposée : note 0-2★ sans étoile de Lynch (règle du 08/11/2026) ou hors filtre PER (`achat.horsFiltre`, calculé par le robot dès 2 % au-dessus du seuil). Sa tuile reste « Achat en veille » avec « seuil proche, mais … : ne sera pas proposé à l'achat ». Fonction `blocAchat()`.
 
 ## PER hors plus-value exceptionnelle (11/12/2026, v214)
 
