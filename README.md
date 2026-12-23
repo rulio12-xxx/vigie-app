@@ -13,6 +13,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## Vente par paliers (23/12/2026, v231)
+
+Demande de Rulio12 (« Petit à petit tout les +5% », Safran) : la ligne affiche, après sa cible, « 🪜 palier 1/5 : vendre 47 titres, puis 346,50 €, … ». Le plan (`vente.paliers`) est suivi par le robot ; l'appli l'affiche seulement (`palTxt`).
+
 ## « Proches » = moins de 2 %, sans exception (22/12/2026, v230)
 
 « Proches de l'achat » et « Proches de la vente » n'ajoutent plus de ligne d'office : il faut être à moins de 2 % du seuil, à 15 jours d'une échéance, ou relever d'une alerte propre à la ligne (attente d'un creux, note dégradée…). Quand il n'y en a aucune, le bouton affiche 0 et aucune vignette n'est colorée. Avant, l'appli ajoutait d'office la ligne la moins éloignée, « La plus proche » (règle du 07/11/2026) : un ETF obligataire à 3,6 % au-dessus de son seuil paraissait proche de l'achat.
