@@ -15,7 +15,7 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 
 ## Nombre de lignes du PEA : 30 au plus (24/12/2026, v232)
 
-Demande de Rulio12 (« cible 27 à 34 lignes passe en règle à calcul à 30 max ») : la cible de l'en-tête reste calculée (capital du PEA ÷ 250 € à ÷ 200 €) mais ne dépasse plus 30 lignes (`LIGNES_MAX`, `lignesPea()`). Quand le plafond est atteint, « Préparer les ordres » avertit sur les achats qui ouvriraient une nouvelle ligne au PEA ; les renforts ne sont pas concernés et aucune vente n'est forcée.
+Demande de Rulio12 (« cible 27 à 34 lignes passe en règle à calcul à 30 max ») : la cible de l'en-tête reste calculée (capital du PEA ÷ 250 € à ÷ 200 €) mais ne dépasse plus 30 lignes (`LIGNES_MAX`, `lignesPea()`). Quand le plafond est atteint, « Préparer les ordres » avertit sur les achats qui ouvriraient une nouvelle ligne au PEA ; les renforts ne sont pas concernés et aucune vente n'est forcée. Depuis la v233 (« Non pas compter les stockage »), le monétaire Amundi et l'ETF Stoxx 600 (`OJ_STOCK`) ne comptent plus comme des lignes, ni dans la ligne moyenne ; leur valeur reste dans le capital.
 
 ## Vente par paliers (23/12/2026, v231)
 
