@@ -13,6 +13,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## Nombre de lignes du PEA : 30 au plus (24/12/2026, v232)
+
+Demande de Rulio12 (« cible 27 à 34 lignes passe en règle à calcul à 30 max ») : la cible de l'en-tête reste calculée (capital du PEA ÷ 250 € à ÷ 200 €) mais ne dépasse plus 30 lignes (`LIGNES_MAX`, `lignesPea()`). Quand le plafond est atteint, « Préparer les ordres » avertit sur les achats qui ouvriraient une nouvelle ligne au PEA ; les renforts ne sont pas concernés et aucune vente n'est forcée.
+
 ## Vente par paliers (23/12/2026, v231)
 
 Demande de Rulio12 (« Petit à petit tout les +5% », Safran) : la ligne affiche, après sa cible, « 🪜 palier 1/5 : vendre 47 titres, puis 346,50 €, … ». Le plan (`vente.paliers`) est suivi par le robot ; l'appli l'affiche seulement (`palTxt`).

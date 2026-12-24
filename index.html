@@ -819,6 +819,10 @@ function renderTx(){
 let ordresPrep=null, ojListe=[];
 const OJ_STOCK=["amundi-pea-court-terme","bnp-easy-stoxx600"];
 const ojFrais=l=>1/(1-0.0035); // +20 % NET de tous les frais (07/12/2026, décision de Rulio12) : le PRU contient les frais d'achat, on ajoute le courtage de la vente
+// nombre de lignes du PEA (24/12/2026, demande de Rulio12) : (titres + espèces) ÷ 250 € à ÷ 200 €, jamais plus de 30 lignes
+const LIGNES_MAX=30;
+function lignesPea(){const lp=lines.filter(x=>x.env==="PEA"&&Q(x)>0&&n(x.cours)),cap=lp.reduce((t,x)=>t+Q(x)*x.cours,0)+(n(especes?.PEA)||0);
+  return lp.length&&cap?{k:lp.length,cap,mn:Math.min(LIGNES_MAX,Math.floor(cap/250)),mx:Math.min(LIGNES_MAX,Math.floor(cap/200))}:null;}
 function ordresDuJour(){
   const out=[], r2=x=>Math.round(x*100)/100;
   const add=(l,sens,motif,prix,qte,validite)=>out.push({id:l.id,nom:l.nom,env:l.env,sens,motif,cours:n(l.cours),prix:prix!=null&&isFinite(prix)?r2(prix):null,qte:qte>0?qte:null,validite:validite||"jour"});
@@ -846,6 +850,9 @@ function ordresDuJour(){
     if(bas8Txt(l)) add(l,"arbitrage","Plus bas 8 mois : arbitrage à demander (assurance vie)",null,null);
     if(e.rules.some(r=>r.tag==="Arbitrer")) add(l,"arbitrage",`Arbitrer (noté ${l.arbitrage.note}★, cible +${Math.round(n(l.arbitrage.cible)*100)} % atteinte)`,null,null);
   });
+  // plafond de lignes (24/12/2026) : signale un achat qui ouvrirait une nouvelle ligne au-delà du maximum (les renforts ne sont pas concernés)
+  const NL=lignesPea();
+  if(NL&&NL.k>=NL.mx)out.forEach(o=>{const l=lines.find(x=>x.id===o.id);if(o.sens==="achat"&&o.env==="PEA"&&!(Q(l)>0))o.plafond=`⚠️ Plafond de lignes atteint (${NL.k} détenues, ${NL.mx} au plus) : nouvelle ligne à ouvrir seulement après ${NL.k-NL.mx+1} vente${NL.k-NL.mx?"s":""}`;});
   // vérification des doublons
   const T=txs?.liste||[], P=(ordresPrep?.liste||[]);
   const fq=x=>Number(x).toLocaleString("fr-FR",{maximumFractionDigits:4});
@@ -1025,6 +1032,7 @@ function renderOrdres(){
       <div><div class="oj-t"><span class="${o.sens==="vente"?"t-vente":"t-achat"}">${SENS[o.sens]}</span> · ${esc(o.nom)} <span class="env">${esc(o.env||"")}</span></div>
       <div class="oj-m">${esc(o.motif)} · cours ${eur(o.cours)}${o.validite==="longue"?" · validité la plus longue possible":inp?" · valable la journée":""}</div>
       ${inp?`<div class="oj-f">Qté <input class="oj-q" inputmode="decimal" value="${esc(g?.q??o.qte??"")}" placeholder="?"> × limite <input class="oj-p" inputmode="decimal" value="${esc(g?.p??(o.prix!=null?String(o.prix).replace(".",","):""))}"> € <span class="oj-mt num"></span></div>`:""}
+      ${o.plafond&&o.st!=="passe"?`<div class="oj-st dbl">${esc(o.plafond)}</div>`:""}
       ${o.stTxt?`<div class="oj-st ${o.st==="recent"?"dbl":"ok"}">${esc(o.stTxt)}${o.st==="prepare"?` <button type="button" class="oj-x" data-x="${i}" title="L'ordre n'a finalement pas été passé">retirer</button>`:""}</div>`:""}</div></div>`;};
   const lien=$("#lienCarnet")?.href&&!$("#lienCarnet").hidden?$("#lienCarnet").href:"";
   const heureC=lines.filter(l=>l.coursDate===TODAY&&/^\d\d:\d\d$/.test(l.coursHeure||"")).map(l=>l.coursHeure).sort().pop();
@@ -1393,10 +1401,9 @@ function render(){
    if(lv.length){const m=lv.reduce((t,x)=>t+x.v,0)/lv.length;$("#perm").innerHTML+=`<div class="fit1"><span class="${m>=LIG_CIB?"pos":"neg"}" title="Valeur moyenne des ${lv.length} lignes détenues au PEA et au PEA-PME (PER, CTO, assurance vie et PEE exclus) · cible = 6 % du PEA (titres + espèces) ≈ ${eur(LIG_CIB,0)}, soit ≈ 16 lignes (meilleur résultat du backtest entre 14 et 18 lignes) ; les lignes du 3e ordre restent à 3 %${pt.length?` · sous la cible : ${pt.map(x=>`${esc(x.l.nom)} ${eur(x.v,0)}`).join(", ")}`:""}">Ligne moyenne PEA ${eur(m,0)}</span> (${lv.length} lignes) · cible ${eur(LIG_CIB,0)} par ligne (≈ 16 lignes)${pt.length?` · <b class="neg">${pt.length} ligne${pt.length>1?"s":""} sous</b>`:""}</div>`;}}
    // frais bancaires cumulés (24/11/2026) : déjà déduits du gain (PRU frais inclus, espèces PEA nettes de frais)
    {const F=fraisSomme();if(F){const m=new Date().toLocaleDateString("fr-FR",{month:"long"});$("#perm").innerHTML+=`<div class="fit1" title="Courtage Fortuneo Starter (0,35 % par ordre, 1er ordre du mois ≤ 500 € offert) + TTF 0,4 % à l'achat d'actions françaises > 1 Md€, estimés pour chacune des ${F.nb} exécutions depuis le ${fdate(F.dep)} · ${Object.entries(F.env).map(([e,v])=>`${e} ${eur(v)}`).join(" · ")} · déjà déduits du gain (PRU frais inclus, espèces nettes de frais)">Frais bancaires : <b>${eur(F.tot)}</b> depuis le ${fdate(F.dep)} · ${m} ${eur(F.mo)} · ${(F.vol?F.tot/F.vol*100:0).toLocaleString("fr-FR",{maximumFractionDigits:2})} % des montants échangés</div>`;}}
-   // nombre de lignes du PEA (11/11/2026) : cible = (titres + espèces) ÷ 250 € au moins, ÷ 200 € au plus ; détenues = lignes PEA avec quantité
-   {const lp=lines.filter(x=>x.env==="PEA"&&Q(x)>0&&n(x.cours)),cap=lp.reduce((t,x)=>t+Q(x)*x.cours,0)+(n(especes?.PEA)||0);
-    if(lp.length&&cap){const mn=Math.floor(cap/250),mx=Math.floor(cap/200),k=lp.length,okk=k>=mn&&k<=mx;
-     $("#perm").innerHTML+=`<div class="fit1" title="Capital PEA ${eur(cap,0)} (titres + espèces) ; lignes de 200 à 250 € → entre ${mn} et ${mx} lignes">Lignes PEA : <b class="${okk?"pos":"neg"}">${k} détenues</b> · cible ${mn} à ${mx} lignes${okk?"":k>mx?` · ${k-mx} de trop`:` · ${mn-k} à ouvrir`}</div>`;}}
+   // nombre de lignes du PEA (11/11/2026) : cible calculée par lignesPea(), 30 au plus depuis le 24/12/2026
+   {const N=lignesPea();if(N){const {k,mn,mx,cap}=N,okk=k>=mn&&k<=mx;
+     $("#perm").innerHTML+=`<div class="fit1" title="Capital PEA ${eur(cap,0)} (titres + espèces) ; lignes de 200 à 250 € → entre ${Math.floor(cap/250)} et ${Math.floor(cap/200)} lignes, plafonné à ${LIGNES_MAX} (règle du 24/12/2026) ; au plafond, un achat ouvre une nouvelle ligne seulement après une vente, aucune vente forcée">Lignes PEA : <b class="${okk?"pos":"neg"}">${k} détenues</b> · cible ${mn<mx?`${mn} à ${mx}`:mx} lignes${mx===LIGNES_MAX?" (maximum)":""}${okk?"":k>mx?` · ${k-mx} de trop`:` · ${mn-k} à ouvrir`}</div>`;}}
    // calibrateur de vente (11/11/2026) : gain moyen des ventes + ce que les titres ont gagné ensuite → objectif de gain à la vente
    {const cb=calib;if(cb&&cb.ventes?.length){const f=x=>(x>=0?"+":"")+String((x*100).toFixed(1)).replace(".",",")+" %";
     $("#perm").innerHTML+=`<div class="fit1" title="${cb.ventes.map(v=>`${esc(v.nom)} ${fdate(v.date)} : ${f(v.gain)} à la vente, ${f(v.apres)} depuis`).join(" · ")} (${cb.ventes.length} vente${cb.ventes.length>1?"s":""} d'actions ; « ensuite » figé à 90 jours ; objectif = (1 + gain moyen) × (1 + gain ensuite) − 1)">Ventes : gain moyen <b class="${cb.gainMoyen>=0?"pos":"neg"}">${f(cb.gainMoyen)}</b> · ${f(cb.apresMoyen)} ensuite · objectif ≈ <b>${f(cb.objectif)}</b></div>`;}}
