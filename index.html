@@ -819,10 +819,10 @@ function renderTx(){
 let ordresPrep=null, ojListe=[];
 const OJ_STOCK=["amundi-pea-court-terme","bnp-easy-stoxx600"];
 const ojFrais=l=>1/(1-0.0035); // +20 % NET de tous les frais (07/12/2026, décision de Rulio12) : le PRU contient les frais d'achat, on ajoute le courtage de la vente
-// nombre de lignes du PEA (24/12/2026, demande de Rulio12) : (titres + espèces) ÷ 250 € à ÷ 200 €, jamais plus de 30 lignes
+// nombre de lignes du PEA (24/12/2026, demande de Rulio12) : (titres + espèces) ÷ 250 € à ÷ 200 €, jamais plus de 30 lignes ; les ETF de stockage (OJ_STOCK) comptent dans le capital, pas dans le nombre de lignes
 const LIGNES_MAX=30;
-function lignesPea(){const lp=lines.filter(x=>x.env==="PEA"&&Q(x)>0&&n(x.cours)),cap=lp.reduce((t,x)=>t+Q(x)*x.cours,0)+(n(especes?.PEA)||0);
-  return lp.length&&cap?{k:lp.length,cap,mn:Math.min(LIGNES_MAX,Math.floor(cap/250)),mx:Math.min(LIGNES_MAX,Math.floor(cap/200))}:null;}
+function lignesPea(){const lp=lines.filter(x=>x.env==="PEA"&&Q(x)>0&&n(x.cours)),cap=lp.reduce((t,x)=>t+Q(x)*x.cours,0)+(n(especes?.PEA)||0),k=lp.filter(x=>!OJ_STOCK.includes(x.id)).length;
+  return k&&cap?{k,cap,mn:Math.min(LIGNES_MAX,Math.floor(cap/250)),mx:Math.min(LIGNES_MAX,Math.floor(cap/200))}:null;}
 function ordresDuJour(){
   const out=[], r2=x=>Math.round(x*100)/100;
   const add=(l,sens,motif,prix,qte,validite)=>out.push({id:l.id,nom:l.nom,env:l.env,sens,motif,cours:n(l.cours),prix:prix!=null&&isFinite(prix)?r2(prix):null,qte:qte>0?qte:null,validite:validite||"jour"});
@@ -852,7 +852,7 @@ function ordresDuJour(){
   });
   // plafond de lignes (24/12/2026) : signale un achat qui ouvrirait une nouvelle ligne au-delà du maximum (les renforts ne sont pas concernés)
   const NL=lignesPea();
-  if(NL&&NL.k>=NL.mx)out.forEach(o=>{const l=lines.find(x=>x.id===o.id);if(o.sens==="achat"&&o.env==="PEA"&&!(Q(l)>0))o.plafond=`⚠️ Plafond de lignes atteint (${NL.k} détenues, ${NL.mx} au plus) : nouvelle ligne à ouvrir seulement après ${NL.k-NL.mx+1} vente${NL.k-NL.mx?"s":""}`;});
+  if(NL&&NL.k>=NL.mx)out.forEach(o=>{const l=lines.find(x=>x.id===o.id);if(o.sens==="achat"&&o.env==="PEA"&&!OJ_STOCK.includes(o.id)&&!(Q(l)>0))o.plafond=`⚠️ Plafond de lignes atteint (${NL.k} détenues, ${NL.mx} au plus) : nouvelle ligne à ouvrir seulement après ${NL.k-NL.mx+1} vente${NL.k-NL.mx?"s":""}`;});
   // vérification des doublons
   const T=txs?.liste||[], P=(ordresPrep?.liste||[]);
   const fq=x=>Number(x).toLocaleString("fr-FR",{maximumFractionDigits:4});
@@ -1397,13 +1397,13 @@ function render(){
    // taille moyenne des lignes (10/11/2026) : valeur des titres détenus ÷ nombre de lignes
    // 04/12/2026 : PEA et PEA-PME seulement. Avant, les 4 ETF du PER (≈ 10 000 €, sans courtage) et les 5 ETF du CTO étaient comptés : 503 € affichés pour 174 € réels au PEA
    // 04/12/2026 (accord de Rulio12) : cible = 6 % du PEA (titres + espèces), soit ≈ 16 lignes (optimum du backtest : 14 à 18 lignes) ; remplace « objectif > 200 € » (200 € si les espèces sont inconnues)
-   const LIG_CIB=envTot("PEA")*0.06||200,lv=lines.filter(l=>Q(l)>0&&n(l.cours)!=null&&(l.env==="PEA"||l.env==="PEA-PME")).map(l=>({l,v:Q(l)*l.cours})),pt=lv.filter(x=>x.v<LIG_CIB).sort((a,b)=>a.v-b.v);
-   if(lv.length){const m=lv.reduce((t,x)=>t+x.v,0)/lv.length;$("#perm").innerHTML+=`<div class="fit1"><span class="${m>=LIG_CIB?"pos":"neg"}" title="Valeur moyenne des ${lv.length} lignes détenues au PEA et au PEA-PME (PER, CTO, assurance vie et PEE exclus) · cible = 6 % du PEA (titres + espèces) ≈ ${eur(LIG_CIB,0)}, soit ≈ 16 lignes (meilleur résultat du backtest entre 14 et 18 lignes) ; les lignes du 3e ordre restent à 3 %${pt.length?` · sous la cible : ${pt.map(x=>`${esc(x.l.nom)} ${eur(x.v,0)}`).join(", ")}`:""}">Ligne moyenne PEA ${eur(m,0)}</span> (${lv.length} lignes) · cible ${eur(LIG_CIB,0)} par ligne (≈ 16 lignes)${pt.length?` · <b class="neg">${pt.length} ligne${pt.length>1?"s":""} sous</b>`:""}</div>`;}}
+   const LIG_CIB=envTot("PEA")*0.06||200,lv=lines.filter(l=>Q(l)>0&&n(l.cours)!=null&&!OJ_STOCK.includes(l.id)&&(l.env==="PEA"||l.env==="PEA-PME")).map(l=>({l,v:Q(l)*l.cours})),pt=lv.filter(x=>x.v<LIG_CIB).sort((a,b)=>a.v-b.v);
+   if(lv.length){const m=lv.reduce((t,x)=>t+x.v,0)/lv.length;$("#perm").innerHTML+=`<div class="fit1"><span class="${m>=LIG_CIB?"pos":"neg"}" title="Valeur moyenne des ${lv.length} lignes détenues au PEA et au PEA-PME (PER, CTO, assurance vie, PEE et ETF de stockage exclus) · cible = 6 % du PEA (titres + espèces) ≈ ${eur(LIG_CIB,0)}, soit ≈ 16 lignes (meilleur résultat du backtest entre 14 et 18 lignes) ; les lignes du 3e ordre restent à 3 %${pt.length?` · sous la cible : ${pt.map(x=>`${esc(x.l.nom)} ${eur(x.v,0)}`).join(", ")}`:""}">Ligne moyenne PEA ${eur(m,0)}</span> (${lv.length} lignes) · cible ${eur(LIG_CIB,0)} par ligne (≈ 16 lignes)${pt.length?` · <b class="neg">${pt.length} ligne${pt.length>1?"s":""} sous</b>`:""}</div>`;}}
    // frais bancaires cumulés (24/11/2026) : déjà déduits du gain (PRU frais inclus, espèces PEA nettes de frais)
    {const F=fraisSomme();if(F){const m=new Date().toLocaleDateString("fr-FR",{month:"long"});$("#perm").innerHTML+=`<div class="fit1" title="Courtage Fortuneo Starter (0,35 % par ordre, 1er ordre du mois ≤ 500 € offert) + TTF 0,4 % à l'achat d'actions françaises > 1 Md€, estimés pour chacune des ${F.nb} exécutions depuis le ${fdate(F.dep)} · ${Object.entries(F.env).map(([e,v])=>`${e} ${eur(v)}`).join(" · ")} · déjà déduits du gain (PRU frais inclus, espèces nettes de frais)">Frais bancaires : <b>${eur(F.tot)}</b> depuis le ${fdate(F.dep)} · ${m} ${eur(F.mo)} · ${(F.vol?F.tot/F.vol*100:0).toLocaleString("fr-FR",{maximumFractionDigits:2})} % des montants échangés</div>`;}}
    // nombre de lignes du PEA (11/11/2026) : cible calculée par lignesPea(), 30 au plus depuis le 24/12/2026
    {const N=lignesPea();if(N){const {k,mn,mx,cap}=N,okk=k>=mn&&k<=mx;
-     $("#perm").innerHTML+=`<div class="fit1" title="Capital PEA ${eur(cap,0)} (titres + espèces) ; lignes de 200 à 250 € → entre ${Math.floor(cap/250)} et ${Math.floor(cap/200)} lignes, plafonné à ${LIGNES_MAX} (règle du 24/12/2026) ; au plafond, un achat ouvre une nouvelle ligne seulement après une vente, aucune vente forcée">Lignes PEA : <b class="${okk?"pos":"neg"}">${k} détenues</b> · cible ${mn<mx?`${mn} à ${mx}`:mx} lignes${mx===LIGNES_MAX?" (maximum)":""}${okk?"":k>mx?` · ${k-mx} de trop`:` · ${mn-k} à ouvrir`}</div>`;}}
+     $("#perm").innerHTML+=`<div class="fit1" title="Capital PEA ${eur(cap,0)} (titres + espèces) ; lignes de 200 à 250 € → entre ${Math.floor(cap/250)} et ${Math.floor(cap/200)} lignes, plafonné à ${LIGNES_MAX} (règle du 24/12/2026) ; ETF de stockage (monétaire, Stoxx 600) non comptés ; au plafond, un achat ouvre une nouvelle ligne seulement après une vente, aucune vente forcée">Lignes PEA : <b class="${okk?"pos":"neg"}">${k} détenues</b> · cible ${mn<mx?`${mn} à ${mx}`:mx} lignes${mx===LIGNES_MAX?" (maximum)":""}${okk?"":k>mx?` · ${k-mx} de trop`:` · ${mn-k} à ouvrir`}</div>`;}}
    // calibrateur de vente (11/11/2026) : gain moyen des ventes + ce que les titres ont gagné ensuite → objectif de gain à la vente
    {const cb=calib;if(cb&&cb.ventes?.length){const f=x=>(x>=0?"+":"")+String((x*100).toFixed(1)).replace(".",",")+" %";
     $("#perm").innerHTML+=`<div class="fit1" title="${cb.ventes.map(v=>`${esc(v.nom)} ${fdate(v.date)} : ${f(v.gain)} à la vente, ${f(v.apres)} depuis`).join(" · ")} (${cb.ventes.length} vente${cb.ventes.length>1?"s":""} d'actions ; « ensuite » figé à 90 jours ; objectif = (1 + gain moyen) × (1 + gain ensuite) − 1)">Ventes : gain moyen <b class="${cb.gainMoyen>=0?"pos":"neg"}">${f(cb.gainMoyen)}</b> · ${f(cb.apresMoyen)} ensuite · objectif ≈ <b>${f(cb.objectif)}</b></div>`;}}
