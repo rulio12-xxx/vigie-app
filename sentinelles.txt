@@ -28,3 +28,4 @@ function ordreCtoTxt(
 Recherche de creux
 Recherche de titres
 const palTxt=
+const LIGNES_MAX=30
