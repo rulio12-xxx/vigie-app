@@ -317,13 +317,21 @@ fieldset{border-radius:16px}
 .hdl{display:flex;align-items:center;gap:10px}.hdb{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.hdl .btnRelever{margin-top:0;white-space:nowrap}.hdl h1,.hdl .sub{white-space:nowrap}@media (max-width:400px){.hdl h1{font-size:20px}.hdl .btnRelever{font-size:11px;padding:3px 8px}.hdl{gap:8px}}.btnRelever{display:inline-block;margin-top:6px;font:500 12px var(--f-body,inherit);background:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted);cursor:pointer}.btnRelever:disabled{opacity:.6}.progReleve{display:inline-block;vertical-align:middle;width:90px;height:6px;margin:6px 0 0 8px;border-radius:3px;background:var(--line);overflow:hidden}.progReleve[hidden]{display:none}.progReleve i{display:block;height:100%;width:0;background:var(--accent,#2e7d32);transition:width .8s linear}
 .syncbar{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0 24px}
 .syncbar button{font:inherit;background:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted);cursor:pointer}
+/* page « Autres placements » (28/12/2026), ouverte par le bouton du haut et refermée par « Fermer » */
+.pl-t{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0}.pl-t .btn{padding:8px 18px}
+#plac{display:none;flex-direction:column;gap:16px}.ong-pl #plac{display:flex}
+.ong-pl .wrap>*:not(#banner):not(#plac),.ong-pl .syncbar{display:none!important}
+.pl-l{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.pl-l>:last-child{text-align:right}.pl-s{display:flex;flex-direction:column;gap:6px;padding:14px 16px;font-size:14px}.pl-xl{font-size:18px}.pl-xl b,.pl-g{color:var(--up)}
+.pl-g1{display:flex;flex-direction:column;gap:8px}.pl-h{flex-wrap:wrap}.pl-h h2{font:500 16px var(--f-display);margin:0}.pl-h .num{font-size:12px;color:var(--muted)}
+.pl-c{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;font:14px/1.4 var(--f-body);color:var(--ink);background:var(--surface);border:0;border-radius:16px;box-shadow:var(--elev);padding:12px 16px;cursor:pointer}
+.pl-d{font-size:12px;line-height:1.4;color:var(--muted)}.pl-b{align-self:flex-start;font-size:11px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--warn-soft);color:var(--warn)}.pl-a{align-self:flex-start;padding:6px 16px;font-size:13px}
 </style>
 </head>
 <body>
 
 
 <div class="wrap">
-  <div class="topbar" id="topbar"><button type="button" id="btnOrdres" class="topbtn" onclick="openOrdres()" title="Ordres à passer aujourd'hui selon les règles, en écartant ceux déjà exécutés, au carnet ou déjà préparés">✅ Préparer les ordres</button><button type="button" id="btnCreux" class="topbtn" onclick="openCreux()" title="Analyse de creux d'achat sur n'importe quelle valeur, suivie ou non (robot GitHub, environ 1 min, sans IA)">🔎 Recherche de creux</button><button type="button" id="btnTitres" class="topbtn" onclick="openTitres()" title="Chercher de nouvelles idées d'achat (place, taille, secteur, étoiles, PER) notées avec la grille Vigie (robot GitHub, 1 à 2 min, sans IA)">🧭 Recherche de titres</button><a id="lienCarnet" target="_blank" rel="noopener" hidden>📝 Carnet Fortuneo</a></div>
+  <div class="topbar" id="topbar"><button type="button" id="btnOrdres" class="topbtn" onclick="openOrdres()" title="Ordres à passer aujourd'hui selon les règles, en écartant ceux déjà exécutés, au carnet ou déjà préparés">✅ Préparer les ordres</button><button type="button" id="btnCreux" class="topbtn" onclick="openCreux()" title="Analyse de creux d'achat sur n'importe quelle valeur, suivie ou non (robot GitHub, environ 1 min, sans IA)">🔎 Recherche de creux</button><button type="button" id="btnTitres" class="topbtn" onclick="openTitres()" title="Chercher de nouvelles idées d'achat (place, taille, secteur, étoiles, PER) notées avec la grille Vigie (robot GitHub, 1 à 2 min, sans IA)">🧭 Recherche de titres</button><button type="button" id="btnPlac" class="topbtn" onclick="ouvrirPlac()" title="Rendements des livrets, Grands Livrets CMB et comptes à terme">🏦 Autres placements</button><a id="lienCarnet" target="_blank" rel="noopener" hidden>📝 Carnet Fortuneo</a></div>
   <header>
     <div>
       <div class="hdl"><div><h1>Vigie Patrimoine</h1><div class="sub" id="today"></div></div><div class="hdb"><button type="button" class="btnRelever" id="btnReleverHaut" onclick="vigieRelever()" title="Lance le robot (environ 1 min, sans IA)">↻ Rafraîchir les cours</button></div></div>
@@ -331,6 +339,7 @@ fieldset{border-radius:16px}
     <div class="total"><div class="v" id="total" style="display:none">—</div><div class="pl" id="totalpl" style="white-space:normal;overflow-wrap:anywhere;max-width:100%"></div><div class="pl" id="perm"></div></div>
   </header>
   <div class="banner" id="banner" hidden></div>
+  <div id="plac"></div>
   <div class="synth" id="synth"></div>
   <details class="synth tx" id="carteBox"><summary>Carte du portefeuille</summary><div id="carte"></div></details>
   <details class="synth tx" id="stratBox"><summary>Stratégie : règles et poids (21/11/2026)</summary>
@@ -1556,6 +1565,185 @@ function openSheet(l){
   setTimeout(()=>$(l?"#f-cours":"#f-nom").focus(),30);
 }
 
+/* ---- Autres placements (28/12/2026, demande de Rulio12) : page à part, ouverte par un bouton en haut et refermée
+   par « Fermer » (« plutôt un lien où on appuie pour y accéder à la page et là le fermer »), pour les livrets, les Grands Livrets CMB, les comptes
+   à terme et les comptes à terme progressifs. Données saisies dans l'appli, gardées dans journal.placements (dépôt privé).
+   Taux en fraction (0,017 = 1,70 %). Livrets réglementés exonérés ; tout le reste au PFU. ---- */
+let plac=null, placY=0;
+const PL_PFU=0.314; // 12,8 % d'impôt + 18,6 % de prélèvements sociaux (2026)
+const PL_CAT={livret:"Livrets réglementés",grand:"Grands Livrets CMB",autre:"Autres livrets imposables",cat:"Comptes à terme",catp:"Comptes à terme progressifs"};
+// modèles de saisie : taux et plafonds publics relevés le 28/12/2026
+const PL_MOD=[
+  {k:"livretA",t:"Livret A",cat:"livret",nom:"Livret A",taux:0.017,plafond:22950},
+  {k:"ldds",t:"LDDS",cat:"livret",nom:"LDDS",taux:0.017,plafond:12000},
+  {k:"lep",t:"LEP",cat:"livret",nom:"LEP",taux:0.025,plafond:10000},
+  {k:"jeune",t:"Livret Jeune",cat:"livret",nom:"Livret Jeune",taux:0.017,plafond:1600},
+  {k:"livret",t:"Autre livret exonéré",cat:"livret",nom:""},
+  {k:"grand2",t:"Grand Livret CMB (Livret A et LDDS pleins au CMB)",cat:"grand",nom:"Grand Livret CMB",taux:0.0085,seuil:65050,tauxAuDela:0.0035,plafond:1500000},
+  {k:"grand1",t:"Grand Livret CMB (Livret A plein au CMB)",cat:"grand",nom:"Grand Livret CMB",taux:0.006,seuil:65050,tauxAuDela:0.0035,plafond:1500000},
+  {k:"grand0",t:"Grand Livret CMB (sans bonus)",cat:"grand",nom:"Grand Livret CMB",taux:0.0035,plafond:1500000},
+  {k:"autre",t:"Livret bancaire imposable",cat:"autre",nom:"Livret bancaire"},
+  {k:"cat",t:"Compte à terme (taux fixe)",cat:"cat",nom:"Compte à terme"},
+  {k:"catp",t:"Compte à terme progressif",cat:"catp",nom:"Compte à terme progressif"}];
+const plMois=(d,k)=>{const [y,m,j]=d.split("-").map(Number),t=new Date(y,m-1+k,1);t.setDate(Math.min(j,new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));return iso(t);};
+const plTx=v=>v==null?"—":(v*100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" %";
+// dernière révision officielle (1er février ou 1er août) : un taux de livret relevé avant est à vérifier
+const plRevision=j=>{const y=+j.slice(0,4),md=j.slice(5);return md>="08-01"?`${y}-08-01`:md>="02-01"?`${y}-02-01`:`${y-1}-08-01`;};
+const PL_LIV=["livret","grand","autre"];
+/* calcul d'un placement au jour j : tauxNow = taux brut en cours, an = intérêts bruts sur un an au rythme actuel,
+   moyen = taux brut annuel moyen sur toute la durée, total = intérêts bruts de l'ouverture à l'échéance, reste = taux moyen des
+   périodes restantes (celle en cours comprise). ok=false : montant ou taux manquant, le placement n'est pas compté.
+   Compte à terme sans dates ou sans détail des périodes : compté au taux saisi (R.infos dit ce qui manque pour le calcul complet). */
+function placCalc(p,j=TODAY){
+  const M=n(p.montant), t=n(p.taux), net=p.cat==="livret"?1:1-PL_PFU, R={ok:false,net,echu:false,manque:[],infos:[]};
+  if(M==null||M<0)R.manque.push("montant");
+  if(PL_LIV.includes(p.cat)){
+    if(t==null)R.manque.push("taux");
+    if(R.manque.length)return R;
+    const s=n(p.seuil), t2=n(p.tauxAuDela);
+    R.an=s!=null&&t2!=null&&M>s?s*t+(M-s)*t2:M*t;
+    R.valeur=M;R.tauxNow=R.moyen=M?R.an/M:t;R.ok=true;return R;
+  }
+  const capi=!!p.capitalise, dur=L=>L.reduce((s,x)=>s+x[3],0);
+  const gain=L=>capi?L.reduce((k,x)=>k*(p.cat==="cat"?Math.pow(1+x[2],x[3]):1+x[2]*x[3]),1)-1:L.reduce((s,x)=>s+x[2]*x[3],0);
+  const moy=L=>capi?Math.pow(1+gain(L),1/dur(L))-1:gain(L)/dur(L);
+  let per=null;                  // périodes : [début, fin, taux annuel, durée en années]
+  if(!p.debut)R.infos.push("date d'ouverture");
+  if(p.cat==="catp"){
+    const pas=n(p.pas)||12, T=(p.paliers||[]).filter(x=>n(x)!=null);
+    if(T.length)per=T.map((x,i)=>[p.debut?plMois(p.debut,i*pas):null,p.debut?plMois(p.debut,(i+1)*pas):null,x,pas/12]);
+    else R.infos.push("taux de chaque période");
+  }else{
+    if(!p.fin)R.infos.push("échéance");
+    if(p.debut&&p.fin>p.debut&&t!=null)per=[[p.debut,p.fin,t,days(p.debut,p.fin)/365]];
+  }
+  if(per)R.moyen=moy(per);else if(t!=null)R.moyen=t;else R.manque.push("taux");
+  if(R.manque.length)return R;
+  R.ok=true;
+  if(!per||!p.debut){R.valeur=M;R.tauxNow=R.moyen;R.an=M*R.moyen;return R;}
+  R.fin=per[per.length-1][1];R.total=M*gain(per);
+  if(j>=R.fin){R.echu=true;R.valeur=R.an=R.tauxNow=0;return R;}   // échu : signalé, plus compté
+  const i=Math.max(0,per.findIndex(x=>j<x[1]));
+  R.valeur=M;R.i=i;R.nb=per.length;R.tauxNow=per[i][2];R.an=M*(capi?1+gain(per.slice(0,i)):1)*per[i][2];
+  R.reste=moy(per.slice(i));R.suivant=per[i+1]?{date:per[i+1][0],taux:per[i+1][2]}:null;return R;
+}
+function placTotaux(L,j=TODAY){
+  const T={valeur:0,brut:0,net:0,moyen:0};
+  for(const p of L){const r=placCalc(p,j);if(!r.ok||r.echu)continue;T.valeur+=r.valeur;T.brut+=r.an;T.net+=r.an*r.net;T.moyen+=r.valeur*r.moyen*r.net;}
+  T.txBrut=T.valeur?T.brut/T.valeur:null;T.txNet=T.valeur?T.net/T.valeur:null;T.txMoyen=T.valeur?T.moyen/T.valeur:null;return T;
+}
+function placCarte(p){
+  const r=placCalc(p), M=n(p.montant), b=[], d=[];
+  if(p.aConfirmer)b.push("à confirmer");
+  if(r.echu)b.push("échu : à replacer");
+  else if(r.fin&&days(TODAY,r.fin)<=60)b.push(`échéance dans ${days(TODAY,r.fin)} j`);
+  if(p.cat==="livret"&&p.tauxDate&&p.tauxDate<plRevision(TODAY))b.push(`taux à vérifier (révision du ${fdate(plRevision(TODAY))})`);
+  if(r.manque.length)d.push(`À saisir : ${r.manque.join(", ")}`);
+  else if(r.infos.length)d.push(`Compté au taux saisi. Pour le détail jusqu'à l'échéance, il manque : ${r.infos.join(", ")}`);
+  if(p.cat==="livret"&&M>0&&n(p.plafond))d.push(M>=p.plafond?`plein (plafond ${eur(p.plafond,0)})`:`${eur(p.plafond-M,0)} de place sous le plafond de ${eur(p.plafond,0)}`);
+  if(p.cat==="grand"&&n(p.seuil))d.push(`${plTx(p.taux)} jusqu'à ${eur(p.seuil,0)}, ${plTx(p.tauxAuDela)} au-delà`);
+  if(p.cat==="catp"){
+    if(r.moyen!=null&&p.paliers?.length)d.push(`taux moyen sur la durée <b>${plTx(r.moyen)}</b> brut, ${plTx(r.moyen*r.net)} net`);
+    if(r.nb&&!r.echu){d.push(`période ${r.i+1} sur ${r.nb} à ${plTx(r.tauxNow)}`+(r.suivant?`, puis ${plTx(r.suivant.taux)} le ${fdate(r.suivant.date)}`:""));
+      if(r.i>0)d.push(`taux moyen de ce qui reste, à comparer avant de sortir : ${plTx(r.reste)} brut`);}
+  }
+  if(r.total!=null)d.push(`${fdate(p.debut)} → ${fdate(r.fin)} · intérêts sur toute la durée ${eur(r.total)} brut, <b>${eur(r.total*r.net)}</b> net${p.capitalise?" (gardés sur le compte)":""}`);
+  if(p.note)d.push(esc(p.note));
+  return `<button type="button" class="pl-c" data-pl="${esc(p.id)}"><span class="pl-l"><b>${esc(p.nom||PL_CAT[p.cat])}</b><b class="num">${M!=null?eur(M,0):"montant à saisir"}</b></span>`+
+    (r.ok&&!r.echu&&M>0?`<span class="pl-l"><span>${plTx(r.tauxNow)} brut · ${plTx(r.tauxNow*r.net)} net</span><span class="num pl-g">+${eur(r.an*r.net,0)}/an net</span></span>`:"")+
+    b.map(x=>`<span class="pl-b">${esc(x)}</span>`).join("")+d.map(x=>`<span class="pl-d">${x}</span>`).join("")+`</button>`;
+}
+function renderPlac(){
+  const box=$("#plac");if(!box)return;
+  const L=plac?.liste||[], T=placTotaux(L), hors=L.filter(p=>!placCalc(p).ok).length, conf=L.filter(p=>p.aConfirmer).length;
+  box.innerHTML=`<div class="pl-t"><h1>Autres placements</h1><button type="button" class="btn" onclick="history.back()">✕ Fermer</button></div><div class="synth pl-s"><div class="pl-l"><span>Total placé</span><b class="num">${eur(T.valeur,0)}</b></div>
+    <div class="pl-l pl-xl"><span>Intérêts nets par an</span><b class="num">${eur(T.net,0)}</b></div>
+    <div class="pl-l"><span>Soit par mois</span><b class="num">${eur(T.net/12)}</b></div>
+    <div class="pl-l"><span>Intérêts bruts par an</span><span class="num">${eur(T.brut,0)}</span></div>
+    <div class="pl-l"><span>Impôts et prélèvements</span><span class="num">${eur(T.brut-T.net,0)}</span></div>
+    <div class="pl-l"><span>Taux moyen pondéré</span><span class="num">${plTx(T.txBrut)} brut · <b>${plTx(T.txNet)} net</b></span></div>
+    ${T.valeur&&Math.abs(T.txMoyen-T.txNet)>=0.00005?`<div class="pl-l"><span>Même calcul, comptes à terme gardés jusqu'au bout</span><span class="num">${plTx(T.txMoyen)} net</span></div>`:""}
+    ${hors||conf?`<div class="pl-d">${[hors?`${hors} placement${hors>1?"s":""} incomplet${hors>1?"s":""}, non compté${hors>1?"s":""}`:"",conf?`${conf} à confirmer`:""].filter(Boolean).join(" · ")}</div>`:""}
+    <div class="pl-d">Sur un an, aux taux en cours aujourd'hui. Livrets réglementés exonérés ; autres intérêts à 31,4 % (12,8 % d'impôt et 18,6 % de prélèvements sociaux).${plac?.source?" "+esc(plac.source):""}</div></div>`+
+    Object.entries(PL_CAT).map(([c,t])=>{const G=L.filter(p=>p.cat===c),g=placTotaux(G);
+      return `<section class="pl-g1"><div class="pl-l pl-h"><h2>${t}</h2><span class="num">${g.valeur?`${eur(g.valeur,0)} · ${plTx(g.txNet)} net · +${eur(g.net,0)}/an`:""}</span></div>
+        ${G.map(placCarte).join("")}<button type="button" class="btn pl-a" data-pladd="${c}">Ajouter</button></section>`;}).join("");
+  box.querySelectorAll("[data-pl]").forEach(b=>b.onclick=()=>openPlac(L.find(p=>p.id===b.dataset.pl)));
+  box.querySelectorAll("[data-pladd]").forEach(b=>b.onclick=()=>openPlac(null,b.dataset.pladd));
+}
+// le bouton « retour » du téléphone referme aussi la page
+function ouvrirPlac(){
+  if(document.body.classList.contains("ong-pl"))return;
+  placY=scrollY;document.body.classList.add("ong-pl");renderPlac();scrollTo(0,0);history.pushState({plac:1},"");
+}
+addEventListener("popstate",()=>{
+  if(!document.body.classList.contains("ong-pl"))return;
+  $("#sheetHost").innerHTML="";document.body.classList.remove("ong-pl");
+  render();scrollTo(0,placY);   // render() recalcule les tailles de police, faussées tant que la liste est cachée
+});
+async function savePlac(mut){
+  const liste=mut([...(plac?.liste||[])]), rec={...(plac||{}),liste,maj:TODAY};
+  if(!db)throw new Error("appli non connectée");
+  await db.collection("journal").doc("placements").set(rec);plac=rec;renderPlac();
+}
+// nombre saisi à la française : « 22 950 », « 1,70 », « 3.3 % »
+const plNum=s=>{s=String(s??"").replace(/[\s\u00a0\u202f€%]/g,"").replace(",",".");return s===""?null:/^\d+(\.\d+)?$/.test(s)?+s:NaN;};
+const plFr=v=>v==null?"":String(+(+v).toFixed(4)).replace(".",",");
+const plPct=v=>v==null?"":plFr(v*100);
+function openPlac(p,cat){
+  const neuf=!p, mods=PL_MOD.filter(m=>m.cat===(p?.cat||cat));
+  p=p?{...p}:{id:"p-"+Date.now().toString(36),...(({k,t,...x})=>x)(mods[0])};
+  const liv=PL_LIV.includes(p.cat), champ=(id,t,v,x="")=>`<label>${t}<input id="${id}" type="text" inputmode="decimal" autocomplete="off" value="${esc(v)}" ${x}></label>`;
+  const date=(id,t,v)=>`<label>${t}<input id="${id}" type="date" value="${esc(v||"")}"></label>`;
+  $("#sheetHost").innerHTML=`<div class="scrim" id="scrim"><form class="sheet" id="pl-f" novalidate>
+    <h2>${neuf?"Ajouter":"Modifier"}</h2>
+    <div class="grid">
+      ${mods.length>1?`<label class="full">Modèle (remplit taux et plafond)<select id="pl-m"><option value="">Garder la saisie</option>${mods.map(m=>`<option value="${m.k}"${neuf&&m===mods[0]?" selected":""}>${esc(m.t)}</option>`).join("")}</select></label>`:""}
+      <label class="full">Nom<input id="pl-nom" value="${esc(p.nom||"")}" placeholder="ex. ${esc(PL_CAT[p.cat])}"></label>
+      ${champ("pl-mt","Montant placé (€)",plFr(p.montant),'placeholder="ex. 10 000"')}
+      ${champ("pl-tx",p.cat==="catp"?"Taux moyen annoncé (%), si le détail manque":"Taux brut annuel (%)",plPct(p.taux),'placeholder="ex. 1,70"')}
+      ${liv?champ("pl-pf","Plafond (€)",plFr(p.plafond)):""}
+      ${p.cat==="grand"?champ("pl-se","Taux valable jusqu'à (€)",plFr(p.seuil))+champ("pl-t2","Taux au-delà (%)",plPct(p.tauxAuDela)):""}
+      ${liv?"":date("pl-de","Date d'ouverture",p.debut)}
+      ${p.cat==="cat"?date("pl-fi","Date d'échéance",p.fin):""}
+      ${p.cat==="catp"?`<label>Le taux change<select id="pl-pas">${[[12,"chaque année"],[6,"chaque semestre"],[3,"chaque trimestre"]].map(([v,t])=>`<option value="${v}"${(n(p.pas)||12)===v?" selected":""}>${t}</option>`).join("")}</select></label>
+      <label class="full">Taux bruts annuels, dans l'ordre (%)<input id="pl-pa" type="text" autocomplete="off" value="${esc((p.paliers||[]).map(plPct).join(" ; "))}" placeholder="un taux par période, séparés par ;"></label>`:""}
+      ${liv?"":`<label class="full" style="flex-direction:row;align-items:center;gap:8px"><input id="pl-ca" type="checkbox" style="width:auto"${p.capitalise?" checked":""}> Intérêts gardés sur le compte (ils produisent à leur tour des intérêts)</label>`}
+      <label class="full">Note<input id="pl-no" value="${esc(p.note||"")}" placeholder="facultatif"></label>
+    </div>
+    <div class="err" id="pl-err" hidden></div>
+    <div class="actions" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div>${neuf?"":`<button class="btn danger" type="button" id="pl-del">Supprimer</button>`}</div>
+      <div style="display:flex;gap:8px"><button class="btn" type="button" id="pl-x">Annuler</button><button class="btn primary" type="submit" id="pl-ok">Enregistrer</button></div></div></form></div>`;
+  const close=()=>{$("#sheetHost").innerHTML="";}, err=t=>{const e=$("#pl-err");if(e){e.textContent=t;e.hidden=false;}};
+  $("#scrim").addEventListener("click",e=>{if(e.target.id==="scrim")close();});
+  $("#pl-x").onclick=close;
+  if($("#pl-m"))$("#pl-m").onchange=e=>{const m=PL_MOD.find(x=>x.k===e.target.value);if(!m)return;
+    $("#pl-nom").value=m.nom;$("#pl-tx").value=plPct(m.taux);$("#pl-pf").value=plFr(m.plafond);
+    if($("#pl-se")){$("#pl-se").value=plFr(m.seuil);$("#pl-t2").value=plPct(m.tauxAuDela);}
+    if(m.cat==="livret"&&m.plafond)$("#pl-mt").value=plFr(m.plafond);};   // livret réglementé : proposé au plafond (« à plein »)
+  if(neuf&&p.cat==="livret")$("#pl-mt").value=plFr(p.plafond);
+  if($("#pl-del"))$("#pl-del").onclick=async()=>{const b=$("#pl-del");if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Confirmer la suppression";return;}
+    try{await savePlac(L=>L.filter(x=>x.id!==p.id));close();}catch(e){err("Suppression impossible : "+e.message);}};
+  $("#pl-f").addEventListener("submit",async e=>{e.preventDefault();
+    const lu=(id,t)=>{const v=plNum($(id)?.value);if(Number.isNaN(v))throw new Error(`${t} : nombre non compris.`);return v;}, tx=(id,t)=>{const v=lu(id,t);if(v>20)throw new Error(`${t} : ${plFr(v)} % paraît trop élevé.`);return v==null?null:Math.round(v*1e4)/1e6;};
+    const r={id:p.id,cat:p.cat,nom:$("#pl-nom").value.trim()||PL_CAT[p.cat]};
+    try{
+      r.montant=lu("#pl-mt","Montant");
+      r.taux=tx("#pl-tx","Taux");
+      if(liv){r.plafond=lu("#pl-pf","Plafond");r.tauxDate=r.taux===p.taux&&!neuf?p.tauxDate||TODAY:TODAY;}
+      if(p.cat==="grand"){r.seuil=lu("#pl-se","Seuil");r.tauxAuDela=tx("#pl-t2","Taux au-delà");}
+      if(!liv){r.debut=$("#pl-de").value||null;r.capitalise=$("#pl-ca").checked;}
+      if(p.cat==="cat"){r.fin=$("#pl-fi").value||null;if(r.debut&&r.fin&&r.fin<=r.debut)throw new Error("L'échéance doit être après l'ouverture.");}
+      if(p.cat==="catp"){r.pas=+$("#pl-pas").value;
+        r.paliers=$("#pl-pa").value.split(/[;\n/]+/).filter(s=>s.trim()).map(s=>{const v=plNum(s);if(v==null||Number.isNaN(v)||v>20)throw new Error(`Taux « ${s.trim()} » non compris : sépare les taux par un point-virgule.`);return Math.round(v*1e4)/1e6;});}
+      if($("#pl-no").value.trim())r.note=$("#pl-no").value.trim();
+    }catch(x){err(x.message);return;}
+    const ok=$("#pl-ok");ok.disabled=true;
+    try{await savePlac(L=>L.some(x=>x.id===r.id)?L.map(x=>x.id===r.id?r:x):[...L,r]);close();}
+    catch(x){ok.disabled=false;err("Enregistrement impossible : "+(x?.message||x));}
+  });
+}
+
 /* ---- stockage ---- */
 const LS="vigie-patrimoine-local";
 const lsLoad=()=>{try{return JSON.parse(localStorage.getItem(LS)||"[]")}catch{return []}};
@@ -1626,6 +1814,7 @@ window.addEventListener("pageshow",e=>{if(e.persisted&&typeof window.subscribe==
     try{unsubs.push(db.collection("journal").doc("mensuel").onSnapshot(d=>{mens=d.exists?d.data():null;renderMens();},()=>{}));}catch{}
     try{unsubs.push(db.collection("journal").doc("transactions").onSnapshot(d=>{txs=d.exists?d.data():null;renderTx();render();},()=>{}));}catch{}
     try{unsubs.push(db.collection("journal").doc("especes").onSnapshot(d=>{especes=d.exists?d.data():null;render();},()=>{}));}catch{}
+    try{unsubs.push(db.collection("journal").doc("placements").onSnapshot(d=>{plac=d.exists?d.data():null;renderPlac();},()=>{}));}catch{}
     try{unsubs.push(db.collection("journal").doc("paris").onSnapshot(d=>{paris=d.exists?d.data():null;renderParis();},()=>{}));}catch{}
     try{unsubs.push(db.collection("journal").doc("speculation").onSnapshot(d=>{spec=d.exists?d.data():null;renderSpec();render();},()=>{}));}catch{}
     try{unsubs.push(coll.onSnapshot(snap=>{lines=snap.docs.map(d=>({...d.data(),id:d.id}));$("#banner").hidden=true;render();markProtected();},
