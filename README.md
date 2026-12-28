@@ -13,6 +13,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## Page « 🏦 Autres placements » (28/12/2026, v234)
+
+Demande de Rulio12 : calculer les rendements des livrets, des Grands Livrets CMB, des comptes à terme et des comptes à terme progressifs, sur une page ouverte par un bouton en haut et refermée par « ✕ Fermer » (ou le bouton retour du téléphone). Montants, taux et échéances se saisissent dans la page et sont gardés dans le dépôt privé (`journal.placements`) ; aucun montant n'est dans ce dépôt. Calcul : `placCalc` et `placTotaux` (intérêts sur un an au taux en cours, 31,4 % d'impôt sauf livrets réglementés). Taux publics des modèles de saisie : `PL_MOD`, à revoir à chaque révision (1er février, 1er août).
+
 ## Nombre de lignes du PEA : 30 au plus (24/12/2026, v232)
 
 Demande de Rulio12 (« cible 27 à 34 lignes passe en règle à calcul à 30 max ») : la cible de l'en-tête reste calculée (capital du PEA ÷ 250 € à ÷ 200 €) mais ne dépasse plus 30 lignes (`LIGNES_MAX`, `lignesPea()`). Quand le plafond est atteint, « Préparer les ordres » avertit sur les achats qui ouvriraient une nouvelle ligne au PEA ; les renforts ne sont pas concernés et aucune vente n'est forcée. Depuis la v233 (« Non pas compter les stockage »), le monétaire Amundi et l'ETF Stoxx 600 (`OJ_STOCK`) ne comptent plus comme des lignes, ni dans la ligne moyenne ; leur valeur reste dans le capital.
