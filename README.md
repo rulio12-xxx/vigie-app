@@ -19,7 +19,7 @@ Demande de Rulio12 (« Objectif du pea 22 lignes ») : `LIGNES_MAX` passe de 30 
 
 ## Page « 🏦 Autres placements » (28/12/2026, v234)
 
-Demande de Rulio12 : calculer les rendements des livrets, des Grands Livrets CMB, des comptes à terme et des comptes à terme progressifs, sur une page ouverte par un bouton en haut et refermée par « ✕ Fermer » (ou le bouton retour du téléphone). Montants, taux et échéances se saisissent dans la page et sont gardés dans le dépôt privé (`journal.placements`) ; aucun montant n'est dans ce dépôt. Calcul : `placCalc` et `placTotaux` (intérêts sur un an au taux en cours, 31,4 % d'impôt sauf livrets réglementés). Taux publics des modèles de saisie : `PL_MOD`, à revoir à chaque révision (1er février, 1er août).
+Demande de Rulio12 : calculer les rendements des livrets, des Grands Livrets CMB, des comptes à terme et des comptes à terme progressifs, sur une page ouverte par un bouton en haut et refermée par « ✕ Fermer » (ou le bouton retour du téléphone). Montants, taux et échéances se saisissent dans la page et sont gardés dans le dépôt privé (`journal.placements`) ; aucun montant n'est dans ce dépôt. Calcul : `placCalc` et `placTotaux` (intérêts sur un an au taux en cours, 31,4 % d'impôt sauf livrets réglementés). Depuis la v236, rubrique « Assurances vie » : rendement supposé après frais, 17,2 % de prélèvements sociaux, total séparé car non garanti. Taux publics des modèles de saisie : `PL_MOD`, à revoir à chaque révision (1er février, 1er août).
 
 ## Nombre de lignes du PEA : 30 au plus (24/12/2026, v232 ; remplacé par 22 le 28/12)
 

@@ -1571,7 +1571,8 @@ function openSheet(l){
    Taux en fraction (0,017 = 1,70 %). Livrets réglementés exonérés ; tout le reste au PFU. ---- */
 let plac=null, placY=0;
 const PL_PFU=0.314; // 12,8 % d'impôt + 18,6 % de prélèvements sociaux (2026)
-const PL_CAT={livret:"Livrets réglementés",grand:"Grands Livrets CMB",autre:"Autres livrets imposables",cat:"Comptes à terme",catp:"Comptes à terme progressifs"};
+const PL_CAT={livret:"Livrets réglementés",grand:"Grands Livrets CMB",autre:"Autres livrets imposables",cat:"Comptes à terme",catp:"Comptes à terme progressifs",av:"Assurances vie (rendement estimé)"};
+const PL_PSAV=0.172; // assurance vie : prélèvements sociaux restés à 17,2 % en 2026 ; impôt sur le revenu supposé couvert par l'abattement après 8 ans
 // modèles de saisie : taux et plafonds publics relevés le 28/12/2026
 const PL_MOD=[
   {k:"livretA",t:"Livret A",cat:"livret",nom:"Livret A",taux:0.017,plafond:22950},
@@ -1584,22 +1585,24 @@ const PL_MOD=[
   {k:"grand0",t:"Grand Livret CMB (sans bonus)",cat:"grand",nom:"Grand Livret CMB",taux:0.0035,plafond:1500000},
   {k:"autre",t:"Livret bancaire imposable",cat:"autre",nom:"Livret bancaire"},
   {k:"cat",t:"Compte à terme (taux fixe)",cat:"cat",nom:"Compte à terme"},
-  {k:"catp",t:"Compte à terme progressif",cat:"catp",nom:"Compte à terme progressif"}];
+  {k:"catp",t:"Compte à terme progressif",cat:"catp",nom:"Compte à terme progressif"},
+  {k:"av",t:"Assurance vie",cat:"av",nom:"Assurance vie"}];
 const plMois=(d,k)=>{const [y,m,j]=d.split("-").map(Number),t=new Date(y,m-1+k,1);t.setDate(Math.min(j,new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));return iso(t);};
 const plTx=v=>v==null?"—":(v*100).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" %";
 // dernière révision officielle (1er février ou 1er août) : un taux de livret relevé avant est à vérifier
 const plRevision=j=>{const y=+j.slice(0,4),md=j.slice(5);return md>="08-01"?`${y}-08-01`:md>="02-01"?`${y}-02-01`:`${y-1}-08-01`;};
-const PL_LIV=["livret","grand","autre"];
+const PL_LIV=["livret","grand","autre","av"];
 /* calcul d'un placement au jour j : tauxNow = taux brut en cours, an = intérêts bruts sur un an au rythme actuel,
    moyen = taux brut annuel moyen sur toute la durée, total = intérêts bruts de l'ouverture à l'échéance, reste = taux moyen des
    périodes restantes (celle en cours comprise). ok=false : montant ou taux manquant, le placement n'est pas compté.
    Compte à terme sans dates ou sans détail des périodes : compté au taux saisi (R.infos dit ce qui manque pour le calcul complet). */
 function placCalc(p,j=TODAY){
-  const M=n(p.montant), t=n(p.taux), net=p.cat==="livret"?1:1-PL_PFU, R={ok:false,net,echu:false,manque:[],infos:[]};
+  const M=n(p.montant), t=n(p.taux), net=p.cat==="livret"?1:1-(p.cat==="av"?PL_PSAV:PL_PFU), R={ok:false,net,echu:false,manque:[],infos:[]};
   if(M==null||M<0)R.manque.push("montant");
   if(PL_LIV.includes(p.cat)){
     if(t==null)R.manque.push("taux");
     if(R.manque.length)return R;
+    if(p.cat==="av"){R.valeur=M;R.tauxNow=R.moyen=t-(n(p.frais)||0);R.an=M*R.tauxNow;R.ok=true;return R;}   // après frais, estimé
     const s=n(p.seuil), t2=n(p.tauxAuDela);
     R.an=s!=null&&t2!=null&&M>s?s*t+(M-s)*t2:M*t;
     R.valeur=M;R.tauxNow=R.moyen=M?R.an/M:t;R.ok=true;return R;
@@ -1642,6 +1645,7 @@ function placCarte(p){
   else if(r.infos.length)d.push(`Compté au taux saisi. Pour le détail jusqu'à l'échéance, il manque : ${r.infos.join(", ")}`);
   if(p.cat==="livret"&&M>0&&n(p.plafond))d.push(M>=p.plafond?`plein (plafond ${eur(p.plafond,0)})`:`${eur(p.plafond-M,0)} de place sous le plafond de ${eur(p.plafond,0)}`);
   if(p.cat==="grand"&&n(p.seuil))d.push(`${plTx(p.taux)} jusqu'à ${eur(p.seuil,0)}, ${plTx(p.tauxAuDela)} au-delà`);
+  if(p.cat==="av"&&r.ok)d.push(`rendement supposé ${plTx(p.taux)}, moins ${plTx(n(p.frais)||0)} de frais ; non garanti`);
   if(p.cat==="catp"){
     if(r.moyen!=null&&p.paliers?.length)d.push(`taux moyen sur la durée <b>${plTx(r.moyen)}</b> brut, ${plTx(r.moyen*r.net)} net`);
     if(r.nb&&!r.echu){d.push(`période ${r.i+1} sur ${r.nb} à ${plTx(r.tauxNow)}`+(r.suivant?`, puis ${plTx(r.suivant.taux)} le ${fdate(r.suivant.date)}`:""));
@@ -1650,21 +1654,23 @@ function placCarte(p){
   if(r.total!=null)d.push(`${fdate(p.debut)} → ${fdate(r.fin)} · intérêts sur toute la durée ${eur(r.total)} brut, <b>${eur(r.total*r.net)}</b> net${p.capitalise?" (gardés sur le compte)":""}`);
   if(p.note)d.push(esc(p.note));
   return `<button type="button" class="pl-c" data-pl="${esc(p.id)}"><span class="pl-l"><b>${esc(p.nom||PL_CAT[p.cat])}</b><b class="num">${M!=null?eur(M,0):"montant à saisir"}</b></span>`+
-    (r.ok&&!r.echu&&M>0?`<span class="pl-l"><span>${plTx(r.tauxNow)} brut · ${plTx(r.tauxNow*r.net)} net</span><span class="num pl-g">+${eur(r.an*r.net,0)}/an net</span></span>`:"")+
+    (r.ok&&!r.echu&&M>0?`<span class="pl-l"><span>${plTx(r.tauxNow)} ${p.cat==="av"?"après frais":"brut"} · ${plTx(r.tauxNow*r.net)} net</span><span class="num pl-g">+${eur(r.an*r.net,0)}/an net</span></span>`:"")+
     b.map(x=>`<span class="pl-b">${esc(x)}</span>`).join("")+d.map(x=>`<span class="pl-d">${x}</span>`).join("")+`</button>`;
 }
 function renderPlac(){
   const box=$("#plac");if(!box)return;
-  const L=plac?.liste||[], T=placTotaux(L), hors=L.filter(p=>!placCalc(p).ok).length, conf=L.filter(p=>p.aConfirmer).length;
+  const L=plac?.liste||[], T=placTotaux(L), S=placTotaux(L.filter(p=>p.cat!=="av")), hors=L.filter(p=>!placCalc(p).ok).length, conf=L.filter(p=>p.aConfirmer).length;
   box.innerHTML=`<div class="pl-t"><h1>Autres placements</h1><button type="button" class="btn" onclick="history.back()">✕ Fermer</button></div><div class="synth pl-s"><div class="pl-l"><span>Total placé</span><b class="num">${eur(T.valeur,0)}</b></div>
     <div class="pl-l pl-xl"><span>Intérêts nets par an</span><b class="num">${eur(T.net,0)}</b></div>
     <div class="pl-l"><span>Soit par mois</span><b class="num">${eur(T.net/12)}</b></div>
     <div class="pl-l"><span>Intérêts bruts par an</span><span class="num">${eur(T.brut,0)}</span></div>
     <div class="pl-l"><span>Impôts et prélèvements</span><span class="num">${eur(T.brut-T.net,0)}</span></div>
     <div class="pl-l"><span>Taux moyen pondéré</span><span class="num">${plTx(T.txBrut)} brut · <b>${plTx(T.txNet)} net</b></span></div>
+    ${T.valeur>S.valeur?`<div class="pl-l"><span>Dont livrets et comptes à terme</span><span class="num">${eur(S.valeur,0)} · ${plTx(S.txNet)} net · ${eur(S.net,0)}/an</span></div>
+    <div class="pl-l"><span>Dont assurances vie (estimé)</span><span class="num">${eur(T.valeur-S.valeur,0)} · ${eur(T.net-S.net,0)}/an</span></div>`:""}
     ${T.valeur&&Math.abs(T.txMoyen-T.txNet)>=0.00005?`<div class="pl-l"><span>Même calcul, comptes à terme gardés jusqu'au bout</span><span class="num">${plTx(T.txMoyen)} net</span></div>`:""}
     ${hors||conf?`<div class="pl-d">${[hors?`${hors} placement${hors>1?"s":""} incomplet${hors>1?"s":""}, non compté${hors>1?"s":""}`:"",conf?`${conf} à confirmer`:""].filter(Boolean).join(" · ")}</div>`:""}
-    <div class="pl-d">Sur un an, aux taux en cours aujourd'hui. Livrets réglementés exonérés ; autres intérêts à 31,4 % (12,8 % d'impôt et 18,6 % de prélèvements sociaux).${plac?.source?" "+esc(plac.source):""}</div></div>`+
+    <div class="pl-d">Sur un an, aux taux en cours aujourd'hui. Livrets réglementés exonérés ; autres intérêts à 31,4 % (12,8 % d'impôt et 18,6 % de prélèvements sociaux) ; assurances vie : rendement supposé après frais, 17,2 % de prélèvements sociaux, sans impôt sur le revenu (abattement après 8 ans).${plac?.source?" "+esc(plac.source):""}</div></div>`+
     Object.entries(PL_CAT).map(([c,t])=>{const G=L.filter(p=>p.cat===c),g=placTotaux(G);
       return `<section class="pl-g1"><div class="pl-l pl-h"><h2>${t}</h2><span class="num">${g.valeur?`${eur(g.valeur,0)} · ${plTx(g.txNet)} net · +${eur(g.net,0)}/an`:""}</span></div>
         ${G.map(placCarte).join("")}<button type="button" class="btn pl-a" data-pladd="${c}">Ajouter</button></section>`;}).join("");
@@ -1701,8 +1707,8 @@ function openPlac(p,cat){
       ${mods.length>1?`<label class="full">Modèle (remplit taux et plafond)<select id="pl-m"><option value="">Garder la saisie</option>${mods.map(m=>`<option value="${m.k}"${neuf&&m===mods[0]?" selected":""}>${esc(m.t)}</option>`).join("")}</select></label>`:""}
       <label class="full">Nom<input id="pl-nom" value="${esc(p.nom||"")}" placeholder="ex. ${esc(PL_CAT[p.cat])}"></label>
       ${champ("pl-mt","Montant placé (€)",plFr(p.montant),'placeholder="ex. 10 000"')}
-      ${champ("pl-tx",p.cat==="catp"?"Taux moyen annoncé (%), si le détail manque":"Taux brut annuel (%)",plPct(p.taux),'placeholder="ex. 1,70"')}
-      ${liv?champ("pl-pf","Plafond (€)",plFr(p.plafond)):""}
+      ${champ("pl-tx",p.cat==="catp"?"Taux moyen annoncé (%), si le détail manque":p.cat==="av"?"Rendement supposé avant frais (%)":"Taux brut annuel (%)",plPct(p.taux),'placeholder="ex. 1,70"')}
+      ${p.cat==="av"?champ("pl-fr","Frais annuels (%)",plPct(p.frais)):liv?champ("pl-pf","Plafond (€)",plFr(p.plafond)):""}
       ${p.cat==="grand"?champ("pl-se","Taux valable jusqu'à (€)",plFr(p.seuil))+champ("pl-t2","Taux au-delà (%)",plPct(p.tauxAuDela)):""}
       ${liv?"":date("pl-de","Date d'ouverture",p.debut)}
       ${p.cat==="cat"?date("pl-fi","Date d'échéance",p.fin):""}
@@ -1730,7 +1736,8 @@ function openPlac(p,cat){
     try{
       r.montant=lu("#pl-mt","Montant");
       r.taux=tx("#pl-tx","Taux");
-      if(liv){r.plafond=lu("#pl-pf","Plafond");r.tauxDate=r.taux===p.taux&&!neuf?p.tauxDate||TODAY:TODAY;}
+      if(p.cat==="av")r.frais=tx("#pl-fr","Frais");
+      else if(liv){r.plafond=lu("#pl-pf","Plafond");r.tauxDate=r.taux===p.taux&&!neuf?p.tauxDate||TODAY:TODAY;}
       if(p.cat==="grand"){r.seuil=lu("#pl-se","Seuil");r.tauxAuDela=tx("#pl-t2","Taux au-delà");}
       if(!liv){r.debut=$("#pl-de").value||null;r.capitalise=$("#pl-ca").checked;}
       if(p.cat==="cat"){r.fin=$("#pl-fi").value||null;if(r.debut&&r.fin&&r.fin<=r.debut)throw new Error("L'échéance doit être après l'ouverture.");}
