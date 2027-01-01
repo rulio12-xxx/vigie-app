@@ -56,6 +56,10 @@ Encadré « Paris » : une idée pas encore achetée qui a une limite d'achat (`
 
 Demande de Rulio12 (« Applique aux commentaires cto ») : chaque ligne du CTO détenue qui a un ordre de vente (`vente.ordre`) affiche dans ses commentaires 💬 « 🎯 Vente N parts à X € jusqu'au … · gain net ≈ … · puis … » (`ordreCtoTxt`). Gain net = PRU frais d'achat compris, courtage de vente 0,35 %, avant impôt. Le robot calcule aussi la chance de vente à 12 mois de ces ETF (ligne verte/orange/rouge sous le PRU). Au 20/12 : CHIP 105 €, Franklin Asia 40 €, Franklin China 27,20 €, REMX 10,50 €. Si l'ordre porte `alerteMontee` (CHIP), le commentaire ajoute « 🔔 alerte si +10 % en 5 séances ou à 5 % du prix ».
 
+## 3e ordre près du support (01/01/2027, v239)
+
+Une valeur n'apparaît en « Achat 3e ordre (essai) » que si son cours est à 3 % au plus de son plus bas de 6 mois en clôture (choix de Rulio12). Le robot (`appliquer.ORDRE3_SUPPORT`) décide ; la carte affiche ce plus bas (`ordre3.plusBas6`).
+
 ## Filtre PER publié jusqu'à 10 (01/01/2027, v238)
 
 Le plafond du filtre d'achat revient de 10,5 à 10 (choix de Rulio12 après test : +15,9 %/an contre +11,3 de 2023 à 2026). Le robot (`appliquer.PER_MAX`) décide ; l'appli ne change que ses textes. La porte de Lynch couvre de nouveau 10 à 15. Une valeur déjà vendue n'apparaît plus en 2e ou 3e ordre tant que son cours dépasse son prix de rachat.
