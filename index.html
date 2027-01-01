@@ -123,8 +123,8 @@ h1{font:800 24px/1 var(--f-display);font-stretch:78%;letter-spacing:.01em;margin
 .perb.arb{color:var(--sell)}.perb.arbw{color:var(--muted);font-weight:600}.arbv{font-size:11px;color:var(--muted);margin-top:2px;max-width:130px;margin-left:auto;line-height:1.25;overflow-wrap:anywhere}
 .perb .pery{font-size:10px;font-weight:400}.perv{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap}.perv .perw{color:#C77700;font-weight:700}
 .perb{display:inline-block;margin-top:3px;font-size:13px;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid currentColor;white-space:nowrap}.perb.ok{color:var(--up)}.perb.moy,.perb.bas{color:var(--ink)}.perb.hi{color:var(--down)}.perb.na{color:var(--muted);font-weight:600}
-.hqw{grid-column:1/-1;min-width:0;font-size:11px;line-height:.9;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;line-clamp:8;overflow:hidden}
-.hqw .hq{display:inline;margin:0}.hqw .hq+.hq::before{content:" · "}
+.hqw{grid-column:1/-1;min-width:0;font-size:11px;line-height:1.35;overflow-wrap:anywhere} /* 01/01/2027 : plus de coupe à 8 lignes, tout le texte reste lisible */
+.hqw .hq{display:inline;margin:0}.hqw .hq+.hq::before{content:" · "}.hqw .hq.vb{display:block}.hqw .hq+.hq.vb::before,.hqw .hq.vb+.hq::before{content:""} /* VE/EBIT et VE/EBITDA sur leur propre ligne (01/01/2027) */
 .hq .y{color:var(--up)} .hq .x{color:var(--muted);opacity:.7}
 .price{text-align:right}
 .price .c{font:500 15px/1.2 var(--f-num);display:inline-flex;align-items:center;gap:6px}
@@ -589,9 +589,12 @@ function maxTxt(l){ // plus haut depuis l'achat et délai (18/11/2026), sur la l
   return `<span class="nw ${n(x.pct)&&x.pct>=0.2?"vebit-ok":""}" title="Plus haut de séance (bougies d'une heure) depuis ${d.source==="suivi"?"le début du suivi":"l'achat"} du ${esc(d.date)} ${esc(d.heure||"")} (${d.source==="avis"?"avis d'exécution Fortuneo":d.source==="suivi"?"ligne détenue avant le début du suivi : date d'achat inconnue":"heure d'enregistrement dans Vigie"}), atteint le ${esc(x.date)} vers ${esc(x.heure)}. Écart sur le PRU. Mis à jour ${esc(x.maj||"")}.">↗ max ${f(x.v)} €${pc} le ${quand} · ${del} après ${ref}</span>`;}
 function vebitTxt(l){ // VE / EBIT (18/11/2026) : valeur d'entreprise (capitalisation + dette nette + minoritaires) ÷ résultat opérationnel 12 mois ; vert si < 7
   const x=l.vebit; if(!x)return l.perf52?`<div class="hq">${p52Txt(l).slice(3)}</div>`:""; const f=v=>String(v).replace(".",","), m=v=>{const a=Math.abs(v);return (a>=1000?f((v/1000).toFixed(1))+" Md":f(Math.round(v))+" M")+" "+(x.devise==="EUR"?"€":esc(x.devise||""));};
-  if(!n(x.v))return `<div class="hq"><span class="x">VE/EBIT : ${esc(x.motif||"non calculé")}</span>${p52Txt(l)}</div>`;
+  // VE / EBITDA (01/01/2027, demande de Rulio12) : information seulement, ni étoile ni effet sur les prix
+  const da=n(x.vEbitda)?` · <span class="vebit-g" title="VE ÷ EBITDA (résultat avant amortissements, intérêts et impôts), ${esc(x.baseEbitda||x.base)}. Information seulement : n'entre ni dans les étoiles ni dans les prix. L'EBITDA ignore l'usure du matériel : à lire avec le VE/EBIT.">VE/EBITDA ${f(x.vEbitda)}</span>`:"";
+  const daM=n(x.vEbitda)?`, EBITDA ${m(x.ebitda)}${x.baseEbitda?" ("+esc(x.baseEbitda)+")":""}`:"";
+  if(!n(x.v))return `<div class="hq vb"><span class="x">VE/EBIT : ${esc(x.motif||"non calculé")}</span>${da}${da?`<span class="vebit-g"> (VE ${m(x.ve)}${daM}${x.baseEbitda?"":", "+esc(x.base)})</span>`:""}${p52Txt(l)}</div>`;
   const ok=x.v<7;
-  return `<div class="hq" title="VE = capitalisation ${m(x.capi)} + dette nette ${m(x.detteNette)} (+ intérêts minoritaires). EBIT = résultat opérationnel publié, ${esc(x.base)}. Repère : sous 7, l'entreprise est bon marché dette comprise. Comptes publiés (Yahoo), relevé le ${esc(x.date)}. N'entre pas dans la note Higgons."><span class="${ok&&!x.avertissement?"vebit-b":"vebit-g"}">${ok?"✓":"·"} VE/EBIT ${f(x.v)}${ok?" &lt; 7":""} (VE ${m(x.ve)} ÷ EBIT ${m(x.ebit)}, ${esc(x.base)})${x.avertissement?" · ⚠ "+esc(x.avertissement):""}</span>${p52Txt(l)}</div>`;}
+  return `<div class="hq vb" title="VE = capitalisation ${m(x.capi)} + dette nette ${m(x.detteNette)} (+ intérêts minoritaires). EBIT = résultat opérationnel publié, ${esc(x.base)}. Repère : sous 7, l'entreprise est bon marché dette comprise. Comptes publiés (Yahoo), relevé le ${esc(x.date)}. N'entre pas dans la note Higgons."><span class="${ok&&!x.avertissement?"vebit-b":"vebit-g"}">${ok?"✓ ":""}VE/EBIT ${f(x.v)}${ok?" &lt; 7":""}</span>${da}<span class="vebit-g"> (VE ${m(x.ve)}, EBIT ${m(x.ebit)}${daM}, ${esc(x.base)})${x.avertissement?" · ⚠ "+esc(x.avertissement):""}</span>${p52Txt(l)}</div>`;}
 function p52Txt(l){ // performance 52 semaines (18/11/2026) : repère < 20 % = pas encore flambé
   const p=l.perf52; if(!p||!n(p.v)&&p.v!==0)return ""; const ok=p.v<0.2, t=(p.v>=0?"+":"")+(p.v*100).toFixed(1).replace(".",",")+" %";
   return ` · <span class="${ok?"vebit-ok":"x"}" title="Clôture du ${esc(p.date)} ÷ clôture du ${esc(p.depuis)} − 1. Repère : sous +20 %, le titre n'a pas encore flambé.">${ok?"✓":"✗"} 52 sem. ${t}${ok?" &lt; 20 %":""}</span>`;}
