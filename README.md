@@ -56,7 +56,11 @@ Encadré « Paris » : une idée pas encore achetée qui a une limite d'achat (`
 
 Demande de Rulio12 (« Applique aux commentaires cto ») : chaque ligne du CTO détenue qui a un ordre de vente (`vente.ordre`) affiche dans ses commentaires 💬 « 🎯 Vente N parts à X € jusqu'au … · gain net ≈ … · puis … » (`ordreCtoTxt`). Gain net = PRU frais d'achat compris, courtage de vente 0,35 %, avant impôt. Le robot calcule aussi la chance de vente à 12 mois de ces ETF (ligne verte/orange/rouge sous le PRU). Au 20/12 : CHIP 105 €, Franklin Asia 40 €, Franklin China 27,20 €, REMX 10,50 €. Si l'ordre porte `alerteMontee` (CHIP), le commentaire ajoute « 🔔 alerte si +10 % en 5 séances ou à 5 % du prix ».
 
-## Filtre PER publié jusqu'à 10,5 (15/12/2026, v224)
+## Filtre PER publié jusqu'à 10 (01/01/2027, v238)
+
+Le plafond du filtre d'achat revient de 10,5 à 10 (choix de Rulio12 après test : +15,9 %/an contre +11,3 de 2023 à 2026). Le robot (`appliquer.PER_MAX`) décide ; l'appli ne change que ses textes. La porte de Lynch couvre de nouveau 10 à 15. Une valeur déjà vendue n'apparaît plus en 2e ou 3e ordre tant que son cours dépasse son prix de rachat.
+
+## Filtre PER publié jusqu'à 10,5 (15/12/2026, v224, remplacé le 01/01/2027)
 
 Le plafond du filtre d'achat passe de 10 à 10,5 (décision de Rulio12 : les PER ne sont pas précis au jour près). Le robot (`appliquer.PER_MAX`) décide ; l'appli ne change que ses textes (légende du filtre, info-bulle du PER comptable). La porte de Lynch couvre maintenant 10,5 à 15.
 
