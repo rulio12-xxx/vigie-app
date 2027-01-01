@@ -13,6 +13,10 @@ Deux fois (25/11 et 28/11), un envoi fait à partir d'une **vieille copie** d'`i
 - `sentinelles.txt` liste un texte par fonction à garder. Le contrôle `.github/workflows/garde.yml` vérifie chaque envoi sur `main` : s'il manque un de ces textes, il **annule automatiquement** l'envoi (git revert) et l'appli reste dans son état précédent.
 - Pour retirer volontairement une fonction, enlever sa ligne de `sentinelles.txt` dans le même envoi. Pour une nouvelle fonction importante, y ajouter une ligne.
 
+## VE/EBITDA et cartes lisibles en entier (01/01/2027, v237)
+
+Demandes de Rulio12 : le **VE/EBITDA** s'affiche à côté du VE/EBIT, sur sa propre ligne, pour information (ni étoile ni effet sur les prix ; calcul : `vebit.py` du dépôt privé). Le bloc des critères n'est **plus coupé à 8 lignes** : la carte s'allonge. Avant tout ajout sur une carte, vérifier à 360, 393 et 412 px qu'aucun texte n'est coupé.
+
 ## Objectif du PEA : 22 lignes (28/12/2026, v235)
 
 Demande de Rulio12 (« Objectif du pea 22 lignes ») : `LIGNES_MAX` passe de 30 à 22. L'en-tête affiche « objectif 22 lignes » et le nombre de lignes de trop ; à partir de 22 lignes, « Préparer les ordres » avertit sur les achats qui ouvriraient une nouvelle ligne au PEA. Renforts non concernés, aucune vente forcée.
